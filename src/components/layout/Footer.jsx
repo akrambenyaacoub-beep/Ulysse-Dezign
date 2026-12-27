@@ -2,10 +2,20 @@
 import { Link } from 'react-router-dom';
 
 const Footer = ({ scrollTo }) => {
+
+  // 👇 NOUVEAU : fallback fiable pour 'home'
+  const handleScrollTo = (id) => {
+    if (id === 'home') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    scrollTo(id);
+  };
+
   return (
     <footer className="bg-[#0D1F3C] text-white border-t border-white/5 px-4 sm:px-6 md:px-12 py-12 sm:py-16">
       <div className="max-w-[1280px] mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 sm:gap-10">
-        
+
         {/* Infos Entreprise */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
@@ -19,10 +29,15 @@ const Footer = ({ scrollTo }) => {
         <div className="space-y-3">
           <h4 className="font-['Montserrat'] text-[10px] sm:text-xs uppercase text-[#F0C75E] font-light tracking-wider">Navigation</h4>
           <ul className="space-y-2 text-xs sm:text-sm text-white/30 font-['Montserrat'] font-light">
-            <li><button onClick={() => scrollTo('home')} className="hover:text-[#F0C75E] transition-colors duration-500">Accueil</button></li>
-            <li><Link to="/boutique" className="hover:text-[#F0C75E] transition-colors duration-500">Boutique</Link></li>
-            <li><button onClick={() => scrollTo('services')} className="hover:text-[#F0C75E] transition-colors duration-500">Services</button></li>
-            <li><button onClick={() => scrollTo('testimonials')} className="hover:text-[#F0C75E] transition-colors duration-500">Avis</button></li>
+            {/* 👇 MODIFIÉ : utilise handleScrollTo avec fallback */}
+            <li><button onClick={() => handleScrollTo('home')} className="hover:text-[#F0C75E] transition-colors duration-500">Accueil</button></li>
+
+            {/* 👇 MODIFIÉ : /boutique → / (Boutique = home) */}
+            <li><Link to="/" className="hover:text-[#F0C75E] transition-colors duration-500">Boutique</Link></li>
+
+            {/* 👇 MODIFIÉ : utilise handleScrollTo (par cohérence) */}
+            <li><button onClick={() => handleScrollTo('services')} className="hover:text-[#F0C75E] transition-colors duration-500">Services</button></li>
+            <li><button onClick={() => handleScrollTo('testimonials')} className="hover:text-[#F0C75E] transition-colors duration-500">Avis</button></li>
           </ul>
         </div>
 

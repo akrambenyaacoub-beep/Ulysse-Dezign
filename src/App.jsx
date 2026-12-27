@@ -24,7 +24,7 @@ import JournalCaisse from './pages/JournalCaisse';
 import EquipageStats from './pages/EquipageStats';
 import Boutique from './pages/Boutique';
 import Panier from './pages/Panier';
-import Planning from './pages/Planning'; // ✅ Import Planning
+import Planning from './pages/Planning';
 
 // Pages admin
 import AdminProduits from './pages/Admin/AdminProduits';
@@ -42,34 +42,22 @@ function App() {
 
   useEffect(() => {
     const initNativeApp = async () => {
-      // Uniquement si on est en mode natif (iOS/Android)
       if (isNative) {
         try {
-          // 1. Cacher le splash screen
           await SplashScreen.hide();
-          
-          // 2. Configurer la status bar
           await StatusBar.setStyle({ style: 'LIGHT' });
           await StatusBar.setBackgroundColor({ color: '#0f172a' });
-          
-          // 3. Désactiver le zoom par pincement
           document.addEventListener('gesturestart', (e) => e.preventDefault());
-          
-          // 4. Ajouter une classe CSS pour le mode natif
           document.body.classList.add('native-app');
-          
-          // 5. Désactiver le scroll "bounce" sur iOS
           if (platform === 'ios') {
             document.body.style.overscrollBehavior = 'none';
           }
-          
           console.log(`✅ App native initialisée sur ${platform}`);
         } catch (error) {
           console.error('Erreur initialisation native:', error);
         }
       }
     };
-
     initNativeApp();
   }, [isNative, platform]);
 
@@ -78,115 +66,47 @@ function App() {
       <AuthProvider>
         <ErrorBoundary>
           <Routes>
-            {/* Routes PUBLIQUES (sans Layout) */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<Login />} />
+            {/* ============================================
+                Routes PUBLIQUES (sans Layout)
+            ============================================ */}
+
+            {/* ✅ La BOUTIQUE devient la page d'accueil */}
+            <Route path="/" element={<Boutique />} />
+
+            {/* ✅ L'ancienne page d'accueil (LandingPage) est déplacée */}
+            <Route path="/accueil" element={<LandingPage />} />
+
+            {/* ✅ Alias conservé pour compatibilité (anciens liens /bookmarks) */}
             <Route path="/boutique" element={<Boutique />} />
+
+            <Route path="/login" element={<Login />} />
             <Route path="/panier" element={<Panier />} />
-            
+
             {/* Routes client web */}
             <Route path="/client/login" element={<ClientLogin />} />
             <Route path="/client/register" element={<ClientRegister />} />
             <Route path="/client/dashboard" element={<ClientDashboard />} />
 
-            {/* Routes ERP PROTÉGÉES AVEC LAYOUT */}
-            <Route path="/dashboard" element={
-              <ProtectedRoute>
-                <Layout>
-                  <Dashboard />
-                </Layout>
-              </ProtectedRoute>
-            } />
-            <Route path="/clients" element={
-              <ProtectedRoute>
-                <Layout>
-                  <Clients />
-                </Layout>
-              </ProtectedRoute>
-            } />
-            <Route path="/commandes" element={
-              <ProtectedRoute>
-                <Layout>
-                  <Commandes />
-                </Layout>
-              </ProtectedRoute>
-            } />
-            <Route path="/catalogue" element={
-              <ProtectedRoute>
-                <Layout>
-                  <Catalogue />
-                </Layout>
-              </ProtectedRoute>
-            } />
-            <Route path="/equipage" element={
-              <ProtectedRoute>
-                <Layout>
-                  <Equipage />
-                </Layout>
-              </ProtectedRoute>
-            } />
-            <Route path="/tresors" element={
-              <ProtectedRoute>
-                <Layout>
-                  <Tresors />
-                </Layout>
-              </ProtectedRoute>
-            } />
-            <Route path="/depenses" element={
-              <ProtectedRoute>
-                <Layout>
-                  <Depenses />
-                </Layout>
-              </ProtectedRoute>
-            } />
-            <Route path="/ventes" element={
-              <ProtectedRoute>
-                <Layout>
-                  <Ventes />
-                </Layout>
-              </ProtectedRoute>
-            } />
-            <Route path="/equipe" element={
-              <ProtectedRoute>
-                <Layout>
-                  <Equipe />
-                </Layout>
-              </ProtectedRoute>
-            } />
-            <Route path="/journal-caisse" element={
-              <ProtectedRoute>
-                <Layout>
-                  <JournalCaisse />
-                </Layout>
-              </ProtectedRoute>
-            } />
-            <Route path="/equipage-stats" element={
-              <ProtectedRoute>
-                <Layout>
-                  <EquipageStats />
-                </Layout>
-              </ProtectedRoute>
-            } />
-
-            {/* ✅ Route PLANNING - CORRIGÉE avec Layout et ProtectedRoute */}
-            <Route path="/planning" element={
-              <ProtectedRoute>
-                <Layout>
-                  <Planning />
-                </Layout>
-              </ProtectedRoute>
-            } />
+            {/* ============================================
+                Routes ERP PROTÉGÉES AVEC LAYOUT (inchangées)
+            ============================================ */}
+            <Route path="/dashboard" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
+            <Route path="/clients" element={<ProtectedRoute><Layout><Clients /></Layout></ProtectedRoute>} />
+            <Route path="/commandes" element={<ProtectedRoute><Layout><Commandes /></Layout></ProtectedRoute>} />
+            <Route path="/catalogue" element={<ProtectedRoute><Layout><Catalogue /></Layout></ProtectedRoute>} />
+            <Route path="/equipage" element={<ProtectedRoute><Layout><Equipage /></Layout></ProtectedRoute>} />
+            <Route path="/tresors" element={<ProtectedRoute><Layout><Tresors /></Layout></ProtectedRoute>} />
+            <Route path="/depenses" element={<ProtectedRoute><Layout><Depenses /></Layout></ProtectedRoute>} />
+            <Route path="/ventes" element={<ProtectedRoute><Layout><Ventes /></Layout></ProtectedRoute>} />
+            <Route path="/equipe" element={<ProtectedRoute><Layout><Equipe /></Layout></ProtectedRoute>} />
+            <Route path="/journal-caisse" element={<ProtectedRoute><Layout><JournalCaisse /></Layout></ProtectedRoute>} />
+            <Route path="/equipage-stats" element={<ProtectedRoute><Layout><EquipageStats /></Layout></ProtectedRoute>} />
+            <Route path="/planning" element={<ProtectedRoute><Layout><Planning /></Layout></ProtectedRoute>} />
 
             {/* Route ADMIN */}
-            <Route path="/admin/produits" element={
-              <ProtectedRoute>
-                <Layout>
-                  <AdminProduits />
-                </Layout>
-              </ProtectedRoute>
-            } />
+            <Route path="/admin/produits" element={<ProtectedRoute><Layout><AdminProduits /></Layout></ProtectedRoute>} />
 
-            {/* Redirection 404 */}
+            {/* Redirection 404 : tout inconnu repart vers la nouvelle home (= Boutique) */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </ErrorBoundary>

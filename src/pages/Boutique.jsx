@@ -13,8 +13,8 @@ import iconMenu from '../assets/icon-menu.png';
 import iconImpression from '../assets/icon-impression.png';
 import iconDigital from '../assets/icon-digital.png';
 
-// 👇 Si vous souhaitez utiliser votre image d'arabesque exacte, décommentez :
-// import arabesqueBg from '../assets/arabesque.png';
+// 👇 IMAGE DE FOND DU HERO (nom exact de votre fichier)
+import bgBoutique from '../assets/bg boutique.png';
 
 const Boutique = () => {
   const { profile, loading: authLoading } = useAuth();
@@ -495,86 +495,27 @@ const Boutique = () => {
       </header>
 
       {/* ============================================================
-          HERO BOUTIQUE — Style Helloprint + Identité Ulysse Dezign
+          HERO BOUTIQUE — Style Helloprint + Image arabesque Ulysse Dezign
       ============================================================ */}
-      <section className="relative pt-24 md:pt-28 pb-16 md:pb-24 overflow-hidden text-white bg-gradient-to-br from-[#061A45] via-[#0D3B8E] to-[#1349A8]">
-        {/* Motif Arabesque géométrique SVG */}
-        <svg
-          className="absolute inset-0 w-full h-full opacity-[0.22] pointer-events-none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <defs>
-            <pattern
-              id="arabesqueUlysse"
-              x="0"
-              y="0"
-              width="120"
-              height="120"
-              patternUnits="userSpaceOnUse"
-            >
-              <path
-                d="M60 8 L72 32 L98 24 L84 48 L112 60 L84 72 L98 96 L72 88 L60 112 L48 88 L22 96 L36 72 L8 60 L36 48 L22 24 L48 32 Z"
-                fill="none"
-                stroke="#2A63C9"
-                strokeWidth="2.2"
-              />
-              <path
-                d="M60 22 L68 40 L86 42 L72 56 L76 74 L60 66 L44 74 L48 56 L34 42 L52 40 Z"
-                fill="none"
-                stroke="#3B76E0"
-                strokeWidth="1.6"
-              />
-              <rect
-                x="52"
-                y="52"
-                width="16"
-                height="16"
-                transform="rotate(45 60 60)"
-                fill="none"
-                stroke="#F5B233"
-                strokeWidth="0.8"
-                opacity="0.4"
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="10"
-                fill="none"
-                stroke="#2A63C9"
-                strokeWidth="1.8"
-              />
-              <circle
-                cx="120"
-                cy="0"
-                r="10"
-                fill="none"
-                stroke="#2A63C9"
-                strokeWidth="1.8"
-              />
-              <circle
-                cx="0"
-                cy="120"
-                r="10"
-                fill="none"
-                stroke="#2A63C9"
-                strokeWidth="1.8"
-              />
-              <circle
-                cx="120"
-                cy="120"
-                r="10"
-                fill="none"
-                stroke="#2A63C9"
-                strokeWidth="1.8"
-              />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#arabesqueUlysse)" />
-        </svg>
+      <section className="relative pt-24 md:pt-28 pb-16 md:pb-24 overflow-hidden text-white bg-[#061A45]">
+        {/* 1. Image de fond arabesque (répétée) */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: `url(${bgBoutique})`,
+            backgroundSize: '420px auto',
+            backgroundRepeat: 'repeat',
+            backgroundPosition: 'center',
+            opacity: 0.55,
+          }}
+        />
 
-        {/* Halos lumineux */}
-        <div className="absolute top-[-15%] left-[-10%] w-[550px] h-[550px] bg-[#F5B233]/15 rounded-full blur-[130px] pointer-events-none"></div>
-        <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-[#3B76E0]/30 rounded-full blur-[120px] pointer-events-none"></div>
+        {/* 2. Voile dégradé bleu pour la lisibilité du texte */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#061A45]/90 via-[#0D3B8E]/75 to-[#1349A8]/85 pointer-events-none" />
+
+        {/* 3. Halos lumineux or / bleu */}
+        <div className="absolute top-[-15%] left-[-10%] w-[550px] h-[550px] bg-[#F5B233]/15 rounded-full blur-[130px] pointer-events-none" />
+        <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-[#3B76E0]/30 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-12 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 items-center">
@@ -841,157 +782,157 @@ const Boutique = () => {
       </section>
 
       {/* ============================================================
-    FILTRES & CATÉGORIES — Minimaliste & pleine largeur
-============================================================ */}
-<section id="catalogue" className="w-full pt-8 pb-2">
-
-  {/* ===== Barre compacte : recherche + tri + compteur (full width) ===== */}
-  <div className="w-full px-4 sm:px-6 md:px-12 mb-4">
-    <div className="flex items-center gap-2 sm:gap-3">
-      <div className="relative flex-1 min-w-0">
-        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
-          <span className="material-symbols-outlined text-lg">search</span>
-        </span>
-        <input
-          type="text"
-          placeholder="Rechercher un produit..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white border border-[#e5e7eb] text-sm focus:outline-none focus:border-[#F5B233] transition-all"
-        />
-      </div>
-      <select
-        value={sortBy}
-        onChange={(e) => setSortBy(e.target.value)}
-        className="px-3 py-2.5 rounded-full bg-white border border-[#e5e7eb] text-xs sm:text-sm focus:outline-none focus:border-[#F5B233] cursor-pointer shrink-0"
-      >
-        <option value="popular">Populaire</option>
-        <option value="price-asc">Prix ↑</option>
-        <option value="price-desc">Prix ↓</option>
-      </select>
-      <span className="hidden sm:inline text-xs text-[#43474f] whitespace-nowrap font-medium ml-1">
-        {filteredProducts.length} produit{filteredProducts.length > 1 ? 's' : ''}
-      </span>
-    </div>
-  </div>
-
-  {/* ===== Strip catégories — pleine largeur (full bleed) ===== */}
-  <div className="relative w-full">
-    <div className="flex gap-1.5 sm:gap-2 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-2 px-4 sm:px-6 md:px-12">
-      {categories.map((cat) => {
-        const isActive = selectedCategory === cat.id;
-        const count = getCategoryCount(cat.id);
-        const fallbackIcon =
-          cat.id === 'packaging'
-            ? 'inventory_2'
-            : cat.id === 'autres'
-            ? 'redeem'
-            : 'category';
-
-        return (
-          <button
-            key={cat.id}
-            onClick={() => {
-              setSelectedCategory(cat.id);
-              setSelectedSubcategory(null);
-            }}
-            className="snap-start shrink-0 md:shrink md:flex-1 md:min-w-0 flex flex-col items-center gap-1.5 py-1 group"
-          >
-            {/* Cercle icône */}
-            <div
-              className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
-                isActive
-                  ? 'bg-[#0D3B8E] ring-2 ring-[#F5B233] ring-offset-2 ring-offset-[#F8FAFC] scale-105'
-                  : 'bg-white border border-[#e5e7eb] group-hover:border-[#F5B233] group-hover:scale-105'
-              }`}
+          FILTRES & CATÉGORIES — Minimaliste, compact & pleine largeur
+      ============================================================ */}
+      <section id="catalogue" className="w-full pt-8 pb-2">
+        {/* Barre compacte : recherche + tri + compteur */}
+        <div className="w-full px-4 sm:px-6 md:px-12 mb-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="relative flex-1 min-w-0">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
+                <span className="material-symbols-outlined text-lg">
+                  search
+                </span>
+              </span>
+              <input
+                type="text"
+                placeholder="Rechercher un produit..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white border border-[#e5e7eb] text-sm focus:outline-none focus:border-[#F5B233] transition-all"
+              />
+            </div>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="px-3 py-2.5 rounded-full bg-white border border-[#e5e7eb] text-xs sm:text-sm focus:outline-none focus:border-[#F5B233] cursor-pointer shrink-0"
             >
-              {cat.customIcon ? (
-                <img
-                  src={cat.customIcon}
-                  alt={cat.label}
-                  className={`w-6 h-6 sm:w-7 sm:h-7 object-contain transition-all ${
-                    isActive ? '' : 'opacity-80 group-hover:opacity-100'
-                  }`}
-                />
-              ) : (
-                <span
-                  className={`material-symbols-outlined text-[22px] sm:text-2xl transition-colors ${
-                    isActive
-                      ? 'text-[#F5B233]'
-                      : 'text-[#0D3B8E] group-hover:text-[#F5B233]'
-                  }`}
-                >
-                  {cat.id === 'all' ? 'grid_view' : fallbackIcon}
-                </span>
-              )}
+              <option value="popular">Populaire</option>
+              <option value="price-asc">Prix ↑</option>
+              <option value="price-desc">Prix ↓</option>
+            </select>
+            <span className="hidden sm:inline text-xs text-[#43474f] whitespace-nowrap font-medium ml-1">
+              {filteredProducts.length} produit
+              {filteredProducts.length > 1 ? 's' : ''}
+            </span>
+          </div>
+        </div>
 
-              {/* Micro-badge compteur */}
-              {count > 0 && (
-                <span
-                  className={`absolute -top-0.5 -right-0.5 text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center ${
-                    isActive
-                      ? 'bg-[#F5B233] text-[#061A45]'
-                      : 'bg-white text-gray-400 border border-[#e5e7eb]'
+        {/* Strip catégories pleine largeur */}
+        <div className="relative w-full">
+          <div className="flex gap-1.5 sm:gap-2 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar pb-2 px-4 sm:px-6 md:px-12">
+            {categories.map((cat) => {
+              const isActive = selectedCategory === cat.id;
+              const count = getCategoryCount(cat.id);
+              const fallbackIcon =
+                cat.id === 'packaging'
+                  ? 'inventory_2'
+                  : cat.id === 'autres'
+                  ? 'redeem'
+                  : 'category';
+
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => {
+                    setSelectedCategory(cat.id);
+                    setSelectedSubcategory(null);
+                  }}
+                  className="snap-start shrink-0 md:shrink md:flex-1 md:min-w-0 flex flex-col items-center gap-1.5 py-1 group"
+                >
+                  <div
+                    className={`relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
+                      isActive
+                        ? 'bg-[#0D3B8E] ring-2 ring-[#F5B233] ring-offset-2 ring-offset-[#F8FAFC] scale-105'
+                        : 'bg-white border border-[#e5e7eb] group-hover:border-[#F5B233] group-hover:scale-105'
+                    }`}
+                  >
+                    {cat.customIcon ? (
+                      <img
+                        src={cat.customIcon}
+                        alt={cat.label}
+                        className={`w-6 h-6 sm:w-7 sm:h-7 object-contain transition-all ${
+                          isActive ? '' : 'opacity-80 group-hover:opacity-100'
+                        }`}
+                      />
+                    ) : (
+                      <span
+                        className={`material-symbols-outlined text-[22px] sm:text-2xl transition-colors ${
+                          isActive
+                            ? 'text-[#F5B233]'
+                            : 'text-[#0D3B8E] group-hover:text-[#F5B233]'
+                        }`}
+                      >
+                        {cat.id === 'all' ? 'grid_view' : fallbackIcon}
+                      </span>
+                    )}
+
+                    {count > 0 && (
+                      <span
+                        className={`absolute -top-0.5 -right-0.5 text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center ${
+                          isActive
+                            ? 'bg-[#F5B233] text-[#061A45]'
+                            : 'bg-white text-gray-400 border border-[#e5e7eb]'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </div>
+
+                  <span
+                    className={`text-[10px] sm:text-[11px] font-semibold leading-tight text-center transition-colors ${
+                      isActive
+                        ? 'text-[#0D3B8E]'
+                        : 'text-gray-500 group-hover:text-[#0D3B8E]'
+                    }`}
+                  >
+                    {cat.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="absolute top-0 right-0 h-full w-8 bg-gradient-to-l from-[#F8FAFC] to-transparent pointer-events-none md:hidden" />
+        </div>
+
+        {/* Sous-catégories — chips inline pleine largeur */}
+        {activeCategoryData?.subcategories?.length > 0 && (
+          <div className="w-full px-4 sm:px-6 md:px-12 mt-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 animate-fadeIn">
+              <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400 shrink-0 mr-1">
+                {activeCategoryData.label} :
+              </span>
+              {activeCategoryData.subcategories.map((sub) => (
+                <button
+                  key={sub}
+                  onClick={() =>
+                    setSelectedSubcategory(
+                      selectedSubcategory === sub ? null : sub
+                    )
+                  }
+                  className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold transition-all border ${
+                    selectedSubcategory === sub
+                      ? 'bg-[#0D3B8E] text-white border-[#0D3B8E]'
+                      : 'bg-white text-[#43474f] border-[#e5e7eb] hover:border-[#F5B233] hover:text-[#0D3B8E]'
                   }`}
                 >
-                  {count}
-                </span>
+                  {sub}
+                </button>
+              ))}
+              {selectedSubcategory && (
+                <button
+                  onClick={() => setSelectedSubcategory(null)}
+                  className="shrink-0 text-[10px] text-gray-400 hover:text-[#0D3B8E] underline ml-1"
+                >
+                  Effacer
+                </button>
               )}
             </div>
-
-            {/* Label */}
-            <span
-              className={`text-[10px] sm:text-[11px] font-semibold leading-tight text-center transition-colors ${
-                isActive
-                  ? 'text-[#0D3B8E]'
-                  : 'text-gray-500 group-hover:text-[#0D3B8E]'
-              }`}
-            >
-              {cat.label}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-
-    {/* Indice de scroll mobile (dégradé à droite) */}
-    <div className="absolute top-0 right-0 h-full w-8 bg-gradient-to-l from-[#F8FAFC] to-transparent pointer-events-none md:hidden" />
-  </div>
-
-  {/* ===== Sous-catégories — chips inline pleine largeur ===== */}
-  {activeCategoryData?.subcategories?.length > 0 && (
-    <div className="w-full px-4 sm:px-6 md:px-12 mt-3">
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 animate-fadeIn">
-        <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400 shrink-0 mr-1">
-          {activeCategoryData.label} :
-        </span>
-        {activeCategoryData.subcategories.map((sub) => (
-          <button
-            key={sub}
-            onClick={() =>
-              setSelectedSubcategory(selectedSubcategory === sub ? null : sub)
-            }
-            className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold transition-all border ${
-              selectedSubcategory === sub
-                ? 'bg-[#0D3B8E] text-white border-[#0D3B8E]'
-                : 'bg-white text-[#43474f] border-[#e5e7eb] hover:border-[#F5B233] hover:text-[#0D3B8E]'
-            }`}
-          >
-            {sub}
-          </button>
-        ))}
-        {selectedSubcategory && (
-          <button
-            onClick={() => setSelectedSubcategory(null)}
-            className="shrink-0 text-[10px] text-gray-400 hover:text-[#0D3B8E] underline ml-1"
-          >
-            Effacer
-          </button>
+          </div>
         )}
-      </div>
-    </div>
-  )}
-</section>
+      </section>
 
       {/* ============================================================
           GRILLE PRODUITS

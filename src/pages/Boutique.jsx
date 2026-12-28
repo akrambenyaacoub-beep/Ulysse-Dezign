@@ -1,6 +1,6 @@
 // src/pages/Boutique.jsx
 import { useState, useEffect, useRef } from 'react';
-import { Link, useSearchParams, useParams, useLocation } from 'react-router-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { supabaseErp } from '../lib/supabaseErp';
 import { useAuth } from '../hooks/useAuth';
 import StickerOrderForm from '../components/StickerOrderForm';
@@ -20,10 +20,13 @@ import bgBoutique from '../assets/bg boutique.png';
 const Boutique = () => {
   const { profile, loading: authLoading } = useAuth();
   const [searchParams] = useSearchParams();
-  const { slug: urlSlug } = useParams();
   const location = useLocation();
 
-  // ✅ Catégorie active : priorité URL (/c/:slug) > query (?cat=) > "all"
+  // Slug lu depuis le pathname (/c/:slug)
+  const pathParts = location.pathname.split('/').filter(Boolean);
+  const urlSlug = pathParts[0] === 'c' ? pathParts[1] : null;
+
+  // Catégorie active : priorité URL (/c/:slug) > query (?cat=) > "all"
   const selectedCategory = urlSlug || searchParams.get('cat') || 'all';
 
   const [products, setProducts] = useState([]);
@@ -100,7 +103,7 @@ const Boutique = () => {
       const savedCart = localStorage.getItem('cart');
       if (savedCart) {
         const cart = JSON.parse(savedCart);
-        setCartCount(cart.reduce((total, item) => total + item.quantity, 0));
+        setCartCount(cart.reduce((total, item) => total + (item.quantity || 1), 0));
       } else setCartCount(0);
     };
     loadCartCount();
@@ -108,7 +111,6 @@ const Boutique = () => {
     return () => window.removeEventListener('cart:updated', loadCartCount);
   }, []);
 
-  // Reset sous-catégorie quand la catégorie change
   useEffect(() => {
     setSelectedSubcategory(null);
   }, [selectedCategory]);
@@ -172,14 +174,16 @@ const Boutique = () => {
   };
 
   const scrollToSlide = (index) => {
-    if (!carouselRef.current) return;
+    if (!carouselRef.current || heroProducts.length === 0) return;
     const slideWidth = carouselRef.current.clientWidth;
     carouselRef.current.scrollTo({ left: slideWidth * index, behavior: 'smooth' });
     setCurrentSlide(index);
   };
 
-  const nextSlide = () => scrollToSlide((currentSlide + 1) % heroProducts.length);
-  const prevSlide = () => scrollToSlide((currentSlide - 1 + heroProducts.length) % heroProducts.length);
+  const nextSlide = () =>
+    scrollToSlide((currentSlide + 1) % heroProducts.length);
+  const prevSlide = () =>
+    scrollToSlide((currentSlide - 1 + heroProducts.length) % heroProducts.length);
 
   useEffect(() => {
     if (heroProducts.length <= 1) return;
@@ -201,11 +205,10 @@ const Boutique = () => {
   };
 
   // =====================================================
-  // SEO DYNAMIQUE — Phase 4
+  // SEO DYNAMIQUE
   // =====================================================
   const isCategoryPage = Boolean(activeCategoryData && selectedCategory !== 'all');
   const isHome = location.pathname === '/';
-  const isCataloguePage = location.pathname === '/catalogue';
 
   const seoTitle = isCategoryPage
     ? `${activeCategoryData.label} — Ulysse DeZign`
@@ -217,7 +220,6 @@ const Boutique = () => {
     ? `Découvrez notre gamme ${activeCategoryData.label.toLowerCase()} chez Ulysse DeZign : finitions premium, livraison rapide en Tunisie.`
     : 'Papeterie, signalétique, stickers sur mesure et supports grand format. Imprimerie premium à Djerba, Tunisie.';
 
-  // Canonical : toujours vers /c/slug si catégorie, sinon URL de la page
   const seoUrl = isCategoryPage
     ? `${SITE_URL}/c/${selectedCategory}`
     : isHome
@@ -278,7 +280,7 @@ const Boutique = () => {
 
   if (error)
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-center">
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-center px-4">
         <div>
           <span className="text-6xl block mb-4">⚠️</span>
           <p className="text-[#43474f] font-['Montserrat']">{error}</p>
@@ -287,12 +289,77 @@ const Boutique = () => {
     );
 
   // =====================================================
-  // RENDU
+  // BARRE CATÉGORIES (réutilisable : header md+ / sous Hero mobile)
+  // =====================================================
+  const categoryBar = (
+    <div className="bg-[#F8FAFC] border-b border-[#e5e7eb] relative">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12">
+        <div
+          className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar h-10 sm:h-11 md:h-12"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {categories.map((cat) => {
+            const isActive = selectedCategory === cat.id;
+            const count = getCategoryCount(cat.id);
+            const fallbackIcon =
+              cat.id === 'packaging'
+                ? 'inventory_2'
+                : cat.id === 'autres'
+                ? 'redeem'
+                : 'category';
+
+            return (
+              <Link
+                key={cat.id}
+                to={getCategoryUrl(cat.id)}
+                className={`shrink-0 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all ${
+                  isActive
+                    ? 'bg-[#0D3B8E] text-white shadow-[0_2px_8px_-2px_rgba(13,59,142,0.4)]'
+                    : 'text-[#43474f] hover:bg-white hover:text-[#0D3B8E] hover:shadow-sm'
+                }`}
+              >
+                {cat.customIcon ? (
+                  <img
+                    src={cat.customIcon}
+                    alt={cat.label}
+                    className={`w-4 h-4 object-contain ${isActive ? '' : 'opacity-80'}`}
+                  />
+                ) : (
+                  <span
+                    className={`material-symbols-outlined text-base ${
+                      isActive ? 'text-[#F5B233]' : 'text-[#0D3B8E]'
+                    }`}
+                  >
+                    {cat.id === 'all' ? 'grid_view' : fallbackIcon}
+                  </span>
+                )}
+                <span>{cat.label}</span>
+                {count > 0 && (
+                  <span
+                    className={`text-[10px] font-bold px-1.5 rounded-full ${
+                      isActive
+                        ? 'bg-[#F5B233] text-[#061A45]'
+                        : 'bg-white text-gray-400 border border-[#e5e7eb]'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+      <div className="absolute top-0 right-0 h-full w-8 bg-gradient-to-l from-[#F8FAFC] to-transparent pointer-events-none md:hidden" />
+    </div>
+  );
+
+  // =====================================================
+  // RENDU PRINCIPAL
   // =====================================================
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#081b38] font-['Montserrat'] overflow-x-hidden pb-20">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#081b38] font-['Montserrat'] overflow-x-hidden pb-20 md:pb-0">
 
-      {/* ✅ Phase 4 : balises SEO dynamiques */}
       <SEO
         title={seoTitle}
         description={seoDescription}
@@ -312,19 +379,22 @@ const Boutique = () => {
             let cart = savedCart ? JSON.parse(savedCart) : [];
             cart.push(item);
             localStorage.setItem('cart', JSON.stringify(cart));
-            setCartCount(cart.reduce((total, i) => total + i.quantity, 0));
+            setCartCount(cart.reduce((total, i) => total + (i.quantity || 1), 0));
             window.dispatchEvent(new Event('cart:updated'));
           }}
         />
       )}
 
       {/* ============================================================
-          NAVBAR 3 BANDES
+          HEADER
+          • Mobile (< md) : Logo + Recherche + Panier uniquement
+            (la barre catégories est sous le Hero)
+          • Tablette / Desktop (≥ md) : 3 bandes complètes
       ============================================================ */}
       <header className="sticky top-0 z-50 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
 
-        {/* BANDE 1 — Utilitaire */}
-        <div className="hidden lg:block bg-[#061A45] text-white/70 text-[11px]">
+        {/* BANDE 1 — Utilitaire (md+) */}
+        <div className="hidden md:block bg-[#061A45] text-white/70 text-[11px]">
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 flex justify-between items-center h-8">
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1.5">
@@ -358,15 +428,15 @@ const Boutique = () => {
 
         {/* BANDE 2 — Principale */}
         <div className="bg-white border-b border-[#e5e7eb]">
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between gap-4 h-16">
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between gap-3 sm:gap-4 h-14 sm:h-16">
 
             <Link to="/" className="flex items-center gap-2 shrink-0">
-              <span className="font-['Playfair_Display'] text-xl sm:text-2xl font-bold text-[#0D3B8E]">
+              <span className="font-['Playfair_Display'] text-lg sm:text-xl md:text-2xl font-bold text-[#0D3B8E]">
                 Ulysse <span className="text-[#F5B233]">DeZign</span>
               </span>
             </Link>
 
-            {/* Recherche centrale (desktop) */}
+            {/* Recherche centrale (md+) */}
             <div className="hidden md:flex flex-1 max-w-2xl relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
                 <span className="material-symbols-outlined text-xl">search</span>
@@ -393,13 +463,13 @@ const Boutique = () => {
             </div>
 
             {/* Actions droite */}
-            <div className="flex items-center gap-3 sm:gap-5 shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-4 md:gap-5 shrink-0">
               <button
                 onClick={goToCatalogue}
                 aria-label="Rechercher"
-                className="md:hidden text-[#0D3B8E] hover:text-[#F5B233] transition-colors"
+                className="md:hidden w-9 h-9 rounded-full flex items-center justify-center text-[#0D3B8E] hover:bg-[#F8FAFC] transition-colors"
               >
-                <span className="material-symbols-outlined text-2xl">search</span>
+                <span className="material-symbols-outlined text-[22px]">search</span>
               </button>
 
               <Link
@@ -407,17 +477,17 @@ const Boutique = () => {
                 className="hidden sm:flex items-center gap-1.5 text-sm font-semibold text-[#0D3B8E] hover:text-[#F5B233] transition-colors"
               >
                 <span className="material-symbols-outlined text-2xl">account_circle</span>
-                <span className="hidden md:inline">{profile ? 'Tableau' : 'Compte'}</span>
+                <span className="hidden lg:inline">{profile ? 'Tableau' : 'Compte'}</span>
               </Link>
 
               <Link
                 to="/panier"
                 className="relative flex items-center gap-1.5 text-[#0D3B8E] hover:text-[#F5B233] transition-colors"
               >
-                <span className="material-symbols-outlined text-2xl">shopping_cart</span>
-                <span className="hidden md:inline text-sm font-semibold">Panier</span>
+                <span className="material-symbols-outlined text-[22px] sm:text-2xl">shopping_cart</span>
+                <span className="hidden lg:inline text-sm font-semibold">Panier</span>
                 {cartCount > 0 && (
-                  <span className="absolute -top-1.5 -right-2 md:static md:ml-1 bg-[#F5B233] text-[#061A45] text-[10px] min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center font-bold">
+                  <span className="absolute -top-1.5 -right-1.5 sm:static sm:ml-1 bg-[#F5B233] text-[#061A45] text-[10px] min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center font-bold">
                     {cartCount}
                   </span>
                 )}
@@ -426,276 +496,220 @@ const Boutique = () => {
           </div>
         </div>
 
-        {/* BANDE 3 — Catégories (liens /c/slug) */}
-        <div className="bg-[#F8FAFC] border-b border-[#e5e7eb]">
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12">
-            <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar h-11 md:h-12">
-              {categories.map((cat) => {
-                const isActive = selectedCategory === cat.id;
-                const count = getCategoryCount(cat.id);
-                const fallbackIcon =
-                  cat.id === 'packaging'
-                    ? 'inventory_2'
-                    : cat.id === 'autres'
-                    ? 'redeem'
-                    : 'category';
-
-                return (
-                  <Link
-                    key={cat.id}
-                    to={getCategoryUrl(cat.id)}
-                    className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                      isActive
-                        ? 'bg-[#0D3B8E] text-white shadow-[0_2px_8px_-2px_rgba(13,59,142,0.4)]'
-                        : 'text-[#43474f] hover:bg-white hover:text-[#0D3B8E] hover:shadow-sm'
-                    }`}
-                  >
-                    {cat.customIcon ? (
-                      <img
-                        src={cat.customIcon}
-                        alt={cat.label}
-                        className={`w-4 h-4 object-contain ${isActive ? '' : 'opacity-80'}`}
-                      />
-                    ) : (
-                      <span
-                        className={`material-symbols-outlined text-base ${
-                          isActive ? 'text-[#F5B233]' : 'text-[#0D3B8E]'
-                        }`}
-                      >
-                        {cat.id === 'all' ? 'grid_view' : fallbackIcon}
-                      </span>
-                    )}
-                    <span>{cat.label}</span>
-                    {count > 0 && (
-                      <span
-                        className={`text-[10px] font-bold px-1.5 rounded-full ${
-                          isActive
-                            ? 'bg-[#F5B233] text-[#061A45]'
-                            : 'bg-white text-gray-400 border border-[#e5e7eb]'
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        {/* BANDE 3 — Catégories (tablette + desktop UNIQUEMENT) */}
+        <div className="hidden md:block">{categoryBar}</div>
       </header>
 
-              {/* ============================================================
-          HERO BOUTIQUE — Compact style Canva, carrousel carré compact
+      {/* ============================================================
+          HERO BOUTIQUE
       ============================================================ */}
-      <section className="relative py-6 md:py-8 overflow-hidden text-white bg-[#061A45]">
+      <section className="relative py-5 sm:py-6 md:py-8 overflow-hidden text-white bg-[#061A45]">
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             backgroundImage: `url(${bgBoutique})`,
-            backgroundSize: '360px auto',
+            backgroundSize: '320px auto',
             backgroundRepeat: 'repeat',
             backgroundPosition: 'center',
             opacity: 0.45,
           }}
         />
         <div className="absolute inset-0 bg-gradient-to-br from-[#061A45]/95 via-[#0D3B8E]/85 to-[#1349A8]/90 pointer-events-none" />
-        <div className="absolute top-[-30%] left-[-5%] w-[380px] h-[380px] bg-[#F5B233]/15 rounded-full blur-[100px] pointer-events-none" />
-        <div className="absolute bottom-[-30%] right-[-5%] w-[380px] h-[380px] bg-[#3B76E0]/25 rounded-full blur-[100px] pointer-events-none" />
+        <div className="absolute top-[-30%] left-[-5%] w-[320px] h-[320px] bg-[#F5B233]/15 rounded-full blur-[90px] pointer-events-none" />
+        <div className="absolute bottom-[-30%] right-[-5%] w-[320px] h-[320px] bg-[#3B76E0]/25 rounded-full blur-[90px] pointer-events-none" />
 
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-center">
 
-            {/* COLONNE GAUCHE — 8/12 */}
-            <div className="lg:col-span-8 text-center lg:text-left">
-              <span className="inline-flex items-center gap-2 border border-[#F5B233]/50 bg-[#061A45]/60 backdrop-blur-md px-3 py-1 rounded-full mb-3">
+            {/* Colonne gauche */}
+            <div className="md:col-span-7 lg:col-span-8 text-center md:text-left order-1">
+              <span className="inline-flex items-center gap-2 border border-[#F5B233]/50 bg-[#061A45]/60 backdrop-blur-md px-3 py-1 rounded-full mb-2.5 sm:mb-3">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#F5B233] animate-pulse"></span>
-                <span className="text-[10px] uppercase tracking-[0.2em] text-[#F5B233] font-bold">
+                <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-[#F5B233] font-bold">
                   Boutique Ulysse Dezign • أوليس
                 </span>
               </span>
 
-              <h1 className="font-['Playfair_Display'] text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight mb-3">
+              <h1 className="font-['Playfair_Display'] text-[22px] sm:text-2xl md:text-3xl lg:text-4xl font-bold leading-tight mb-2.5 sm:mb-3">
                 L'Excellence de l'Impression{' '}
                 <span className="text-[#F5B233]">à Portée de Clic</span>
               </h1>
 
-              <p className="text-blue-100/85 text-xs sm:text-sm mb-5 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+              <p className="text-blue-100/85 text-xs sm:text-sm mb-4 sm:mb-5 max-w-xl mx-auto md:mx-0 leading-relaxed">
                 Papeterie, signalétique, stickers sur mesure et grands formats — finitions premium, livraison rapide en Tunisie.
               </p>
 
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 mb-5">
+              {/* Boutons côte à côte sur mobile */}
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center md:justify-start gap-2 sm:gap-2.5 mb-4 sm:mb-5">
                 <button
                   onClick={goToCatalogue}
-                  className="bg-[#F5B233] text-[#061A45] px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap hover:bg-[#FFCA57] transition-all duration-300 shadow-[0_8px_20px_-6px_rgba(245,178,51,0.6)] inline-flex items-center gap-1.5"
+                  className="bg-[#F5B233] text-[#061A45] px-2.5 sm:px-5 py-2.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-bold whitespace-nowrap hover:bg-[#FFCA57] transition-all duration-300 shadow-[0_8px_20px_-6px_rgba(245,178,51,0.6)] inline-flex items-center justify-center gap-1 sm:gap-1.5"
                 >
-                  Découvrir le catalogue
-                  <span className="material-symbols-outlined text-base">arrow_forward</span>
+                  <span className="truncate">Catalogue</span>
+                  <span className="material-symbols-outlined text-sm sm:text-base">arrow_forward</span>
                 </button>
                 <Link
                   to="/devis"
-                  className="border border-white/30 bg-white/10 backdrop-blur-sm text-white px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap hover:bg-white/20 transition-all duration-300 inline-flex items-center gap-1.5"
+                  className="border border-white/30 bg-white/10 backdrop-blur-sm text-white px-2.5 sm:px-5 py-2.5 rounded-full text-[11px] sm:text-xs lg:text-sm font-semibold whitespace-nowrap hover:bg-white/20 transition-all duration-300 inline-flex items-center justify-center gap-1 sm:gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-base">request_quote</span>
-                  Demander un devis
+                  <span className="material-symbols-outlined text-sm sm:text-base">request_quote</span>
+                  <span className="truncate">Devis</span>
                 </Link>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-1.5 text-[11px] text-blue-100/80">
+              {/* Réassurance */}
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-3 sm:gap-x-5 gap-y-1.5 text-[10px] sm:text-[11px] text-blue-100/80">
                 <span className="flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[#F5B233] text-base">local_shipping</span>
+                  <span className="material-symbols-outlined text-[#F5B233] text-sm sm:text-base">local_shipping</span>
                   Express 24h
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[#F5B233] text-base">workspace_premium</span>
+                  <span className="material-symbols-outlined text-[#F5B233] text-sm sm:text-base">workspace_premium</span>
                   Finitions Premium
                 </span>
                 <span className="flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[#F5B233] text-base">verified_user</span>
+                  <span className="material-symbols-outlined text-[#F5B233] text-sm sm:text-base">verified_user</span>
                   Paiement Sécurisé
                 </span>
               </div>
             </div>
 
-            {/* COLONNE DROITE — 4/12 : carrousel COMPACT carré */}
-            <div className="lg:col-span-4 relative flex justify-center lg:justify-end">
+            {/* Colonne droite : carrousel carré */}
+            <div className="md:col-span-5 lg:col-span-4 relative flex justify-center md:justify-end order-2">
               {heroProducts.length > 0 ? (
-                <>
-                  {/* 👇 Largeur max limitée = hauteur limitée (carré) */}
-                  <div className="relative w-full max-w-[330px] sm:max-w-[360px] lg:max-w-[380px]">
+                <div className="relative w-full max-w-[330px] sm:max-w-[360px] lg:max-w-[380px]">
+                  <div className="absolute -inset-2 bg-gradient-to-tr from-[#F5B233]/20 via-transparent to-[#3B76E0]/25 rounded-[1.4rem] blur-2xl pointer-events-none"></div>
 
-                    {/* Halo doré discret */}
-                    <div className="absolute -inset-2 bg-gradient-to-tr from-[#F5B233]/20 via-transparent to-[#3B76E0]/25 rounded-[1.3rem] blur-2xl pointer-events-none"></div>
+                  <div className="relative rounded-[1.3rem] border-2 border-[#F5B233]/60 bg-[#061A45]/75 backdrop-blur-md p-2 shadow-2xl">
+                    <div
+                      ref={carouselRef}
+                      className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar rounded-xl"
+                      style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
+                    >
+                      {heroProducts.map((product) => {
+                        const isSticker =
+                          product.categorie?.toLowerCase().includes('sticker') ||
+                          product.nom?.toLowerCase().includes('sticker');
+                        return (
+                          <div key={product.id} className="snap-center shrink-0 w-full relative group">
+                            <div className="relative aspect-square overflow-hidden rounded-xl bg-[#0A2359]">
+                              <img
+                                src={product.image_url || '/placeholder-product.jpg'}
+                                alt={product.nom}
+                                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                onError={(e) => {
+                                  e.target.src = '/placeholder-product.jpg';
+                                }}
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#061A45] via-[#061A45]/40 to-transparent"></div>
 
-                    <div className="relative rounded-[1.2rem] border-2 border-[#F5B233]/60 bg-[#061A45]/75 backdrop-blur-md p-1.5 shadow-2xl">
+                              {product.categorie && (
+                                <span className="absolute top-3 left-3 bg-[#F5B233] text-[#061A45] text-[9px] uppercase tracking-widest font-extrabold px-2.5 py-1 rounded-full shadow">
+                                  {product.categorie}
+                                </span>
+                              )}
 
-                      <div
-                        ref={carouselRef}
-                        className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar rounded-lg"
-                        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-                      >
-                        {heroProducts.map((product) => {
-                          const isSticker =
-                            product.categorie?.toLowerCase().includes('sticker') ||
-                            product.nom?.toLowerCase().includes('sticker');
-                          return (
-                            <div key={product.id} className="snap-center shrink-0 w-full relative group">
-                              {/* 👇 Carré strict → hauteur = largeur max (280px) */}
-                              <div className="relative aspect-square overflow-hidden rounded-lg bg-[#0A2359]">
-                                <img
-                                  src={product.image_url || '/placeholder-product.jpg'}
-                                  alt={product.nom}
-                                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                                  onError={(e) => { e.target.src = '/placeholder-product.jpg'; }}
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-[#061A45] via-[#061A45]/40 to-transparent"></div>
-
-                                {product.categorie && (
-                                  <span className="absolute top-2 left-2 bg-[#F5B233] text-[#061A45] text-[8px] uppercase tracking-widest font-extrabold px-2 py-0.5 rounded-full shadow">
-                                    {product.categorie}
+                              <div className="absolute bottom-0 left-0 right-0 p-3.5 sm:p-4">
+                                <h3 className="font-['Playfair_Display'] text-base sm:text-lg font-bold text-white mb-1 line-clamp-1">
+                                  {product.nom}
+                                </h3>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-['Playfair_Display'] text-lg sm:text-xl font-bold text-[#F5B233]">
+                                    {product.prix !== undefined ? `${product.prix} DT` : 'Sur devis'}
                                   </span>
-                                )}
-
-                                <div className="absolute bottom-0 left-0 right-0 p-2.5">
-                                  <h3 className="font-['Playfair_Display'] text-xs sm:text-sm font-bold text-white mb-0.5 line-clamp-1">
-                                    {product.nom}
-                                  </h3>
-                                  <div className="flex items-center justify-between gap-1.5">
-                                    <span className="font-['Playfair_Display'] text-sm sm:text-base font-bold text-[#F5B233]">
-                                      {product.prix !== undefined ? `${product.prix} DT` : 'Sur devis'}
-                                    </span>
-                                    {isSticker ? (
-                                      <button
-                                        onClick={() => openStickerForm(product)}
-                                        className="bg-[#F5B233] text-[#061A45] px-2.5 py-1 rounded-full text-[9px] uppercase tracking-wider font-extrabold hover:bg-[#FFCA57] transition-colors shadow"
-                                      >
-                                        Perso.
-                                      </button>
-                                    ) : (
-                                      <Link
-                                        to={getProductUrl(product)}
-                                        className="bg-[#F5B233] text-[#061A45] px-2.5 py-1 rounded-full text-[9px] uppercase tracking-wider font-extrabold hover:bg-[#FFCA57] transition-colors shadow"
-                                      >
-                                        Voir
-                                      </Link>
-                                    )}
-                                  </div>
+                                  {isSticker ? (
+                                    <button
+                                      onClick={() => openStickerForm(product)}
+                                      className="bg-[#F5B233] text-[#061A45] px-3.5 py-2 rounded-full text-[10px] uppercase tracking-wider font-extrabold hover:bg-[#FFCA57] transition-colors shadow-lg"
+                                    >
+                                      Personnaliser
+                                    </button>
+                                  ) : (
+                                    <Link
+                                      to={getProductUrl(product)}
+                                      className="bg-[#F5B233] text-[#061A45] px-3.5 py-2 rounded-full text-[10px] uppercase tracking-wider font-extrabold hover:bg-[#FFCA57] transition-colors shadow-lg"
+                                    >
+                                      Voir
+                                    </Link>
+                                  )}
                                 </div>
                               </div>
                             </div>
-                          );
-                        })}
-                      </div>
-
-                      {heroProducts.length > 1 && (
-                        <>
-                          <button
-                            onClick={prevSlide}
-                            aria-label="Précédent"
-                            className="absolute top-1/2 -translate-y-1/2 left-2 w-6 h-6 rounded-full bg-[#061A45]/80 border border-[#F5B233]/50 text-white flex items-center justify-center hover:bg-[#F5B233] hover:text-[#061A45] transition-all duration-300"
-                          >
-                            <span className="material-symbols-outlined text-sm">chevron_left</span>
-                          </button>
-                          <button
-                            onClick={nextSlide}
-                            aria-label="Suivant"
-                            className="absolute top-1/2 -translate-y-1/2 right-2 w-6 h-6 rounded-full bg-[#061A45]/80 border border-[#F5B233]/50 text-white flex items-center justify-center hover:bg-[#F5B233] hover:text-[#061A45] transition-all duration-300"
-                          >
-                            <span className="material-symbols-outlined text-sm">chevron_right</span>
-                          </button>
-                        </>
-                      )}
+                          </div>
+                        );
+                      })}
                     </div>
 
                     {heroProducts.length > 1 && (
-                      <div className="flex justify-center gap-1.5 mt-2.5">
-                        {heroProducts.map((_, idx) => (
-                          <button
-                            key={idx}
-                            onClick={() => scrollToSlide(idx)}
-                            aria-label={`Aller au produit ${idx + 1}`}
-                            className={`h-1 rounded-full transition-all duration-300 ${
-                              idx === currentSlide ? 'w-4 bg-[#F5B233]' : 'w-1 bg-white/30 hover:bg-white/60'
-                            }`}
-                          />
-                        ))}
-                      </div>
+                      <>
+                        <button
+                          onClick={prevSlide}
+                          aria-label="Précédent"
+                          className="absolute top-1/2 -translate-y-1/2 left-3 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#061A45]/80 backdrop-blur-md border border-[#F5B233]/50 text-white flex items-center justify-center hover:bg-[#F5B233] hover:text-[#061A45] transition-all duration-300"
+                        >
+                          <span className="material-symbols-outlined text-lg">chevron_left</span>
+                        </button>
+                        <button
+                          onClick={nextSlide}
+                          aria-label="Suivant"
+                          className="absolute top-1/2 -translate-y-1/2 right-3 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#061A45]/80 backdrop-blur-md border border-[#F5B233]/50 text-white flex items-center justify-center hover:bg-[#F5B233] hover:text-[#061A45] transition-all duration-300"
+                        >
+                          <span className="material-symbols-outlined text-lg">chevron_right</span>
+                        </button>
+                      </>
                     )}
                   </div>
-                </>
+
+                  {heroProducts.length > 1 && (
+                    <div className="flex justify-center gap-1.5 mt-2.5">
+                      {heroProducts.map((_, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => scrollToSlide(idx)}
+                          aria-label={`Aller au produit ${idx + 1}`}
+                          className={`h-1.5 rounded-full transition-all duration-300 ${
+                            idx === currentSlide ? 'w-6 bg-[#F5B233]' : 'w-1.5 bg-white/30 hover:bg-white/60'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
               ) : (
-                <div className="relative w-full max-w-[230px] sm:max-w-[260px] lg:max-w-[280px] aspect-square rounded-2xl overflow-hidden border border-[#F5B233]/40 bg-[#061A45]/60 flex items-center justify-center">
-                  <div className="text-center p-4">
-                    <span className="material-symbols-outlined text-4xl text-[#F5B233]/60 mb-2">inventory_2</span>
-                    <p className="text-blue-100/75 text-xs">Aucun produit disponible.</p>
+                <div className="relative w-full max-w-[330px] sm:max-w-[360px] lg:max-w-[380px] aspect-square rounded-2xl overflow-hidden border border-[#F5B233]/40 bg-[#061A45]/60 flex items-center justify-center">
+                  <div className="text-center p-6">
+                    <span className="material-symbols-outlined text-5xl text-[#F5B233]/60 mb-2">inventory_2</span>
+                    <p className="text-blue-100/75 text-sm">Aucun produit disponible.</p>
                   </div>
                 </div>
               )}
             </div>
-
           </div>
         </div>
       </section>
 
+      {/* ✅ MOBILE UNIQUEMENT : barre catégories placée SOUS le Hero */}
+      <div className="md:hidden">{categoryBar}</div>
+
       {/* ============================================================
-          CATALOGUE (filtre, tri, sous-catégories, grille)
+          CATALOGUE
       ============================================================ */}
-      <section id="catalogue" className="w-full pt-10 pb-2">
+      <section id="catalogue" className="w-full pt-5 sm:pt-8 md:pt-10 pb-2">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12">
 
           {isCategoryPage && activeCategoryData && (
-            <div className="mb-6">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-[#F5B233] font-bold mb-1">
+            <div className="mb-4 sm:mb-6">
+              <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#F5B233] font-bold mb-0.5 sm:mb-1">
                 Catégorie
               </p>
-              <h2 className="font-['Playfair_Display'] text-3xl sm:text-4xl font-bold text-[#0D3B8E]">
+              <h2 className="font-['Playfair_Display'] text-2xl sm:text-3xl md:text-4xl font-bold text-[#0D3B8E]">
                 {activeCategoryData.label}
               </h2>
             </div>
           )}
 
-          {/* Barre mobile : recherche + tri */}
-          <div className="flex items-center gap-2 sm:gap-3 mb-6">
+          {/* Recherche (mobile) + tri + compteur */}
+          <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
             <div className="relative flex-1 min-w-0 md:hidden">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
                 <span className="material-symbols-outlined text-lg">search</span>
@@ -705,15 +719,15 @@ const Boutique = () => {
                 placeholder="Rechercher..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white border border-[#e5e7eb] text-sm focus:outline-none focus:border-[#F5B233] transition-all"
+                className="w-full pl-10 pr-4 py-2 sm:py-2.5 rounded-full bg-white border border-[#e5e7eb] text-xs sm:text-sm focus:outline-none focus:border-[#F5B233] transition-all"
               />
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 ml-auto">
+            <div className="flex items-center gap-2 sm:gap-3 ml-auto shrink-0">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="px-3 py-2.5 rounded-full bg-white border border-[#e5e7eb] text-xs sm:text-sm focus:outline-none focus:border-[#F5B233] cursor-pointer shrink-0"
+                className="px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-full bg-white border border-[#e5e7eb] text-[11px] sm:text-xs md:text-sm focus:outline-none focus:border-[#F5B233] cursor-pointer"
               >
                 <option value="popular">Populaire</option>
                 <option value="price-asc">Prix ↑</option>
@@ -727,8 +741,11 @@ const Boutique = () => {
 
           {/* Sous-catégories */}
           {activeCategoryData?.subcategories?.length > 0 && (
-            <div className="mb-6">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 animate-fadeIn">
+            <div className="mb-4 sm:mb-6">
+              <div
+                className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 animate-fadeIn -mx-4 px-4 sm:mx-0 sm:px-0"
+                style={{ WebkitOverflowScrolling: 'touch' }}
+              >
                 <span className="text-[10px] uppercase tracking-wider font-bold text-gray-400 shrink-0 mr-1">
                   Affiner :
                 </span>
@@ -736,7 +753,7 @@ const Boutique = () => {
                   <button
                     key={sub}
                     onClick={() => setSelectedSubcategory(selectedSubcategory === sub ? null : sub)}
-                    className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold transition-all border ${
+                    className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all border ${
                       selectedSubcategory === sub
                         ? 'bg-[#0D3B8E] text-white border-[#0D3B8E]'
                         : 'bg-white text-[#43474f] border-[#e5e7eb] hover:border-[#F5B233] hover:text-[#0D3B8E]'
@@ -761,24 +778,24 @@ const Boutique = () => {
         {/* Grille produits */}
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12">
           {filteredProducts.length === 0 ? (
-            <div className="text-center py-20">
-              <span className="text-6xl block mb-4">🔍</span>
-              <h3 className="text-2xl font-['Playfair_Display'] text-[#0D3B8E] mb-2">
+            <div className="text-center py-16 sm:py-20">
+              <span className="text-5xl sm:text-6xl block mb-4">🔍</span>
+              <h3 className="text-xl sm:text-2xl font-['Playfair_Display'] text-[#0D3B8E] mb-2">
                 Aucun produit trouvé
               </h3>
               <Link
                 to="/catalogue"
-                className="inline-block mt-4 bg-[#0D3B8E] text-white px-6 py-2 rounded-full hover:bg-[#061A45] transition-colors"
+                className="inline-block mt-4 bg-[#0D3B8E] text-white px-6 py-2.5 rounded-full text-sm hover:bg-[#061A45] transition-colors"
               >
                 Voir tous les produits
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
               {filteredProducts.map((product) => (
                 <div
                   key={product.id}
-                  className="group bg-white rounded-2xl border border-[#e5e7eb] hover:border-[#F5B233] transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl overflow-hidden"
+                  className="group bg-white rounded-xl sm:rounded-2xl border border-[#e5e7eb] hover:border-[#F5B233] transition-all duration-500 hover:-translate-y-1 md:hover:-translate-y-2 hover:shadow-2xl overflow-hidden flex flex-col"
                 >
                   <Link
                     to={getProductUrl(product)}
@@ -793,7 +810,7 @@ const Boutique = () => {
                         e.target.src = '/placeholder-product.jpg';
                       }}
                     />
-                    <div className="absolute inset-0 bg-[#0D3B8E]/65 opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
+                    <div className="hidden md:flex absolute inset-0 bg-[#0D3B8E]/65 opacity-0 group-hover:opacity-100 transition-opacity duration-500 items-center justify-center">
                       <span className="bg-white text-[#0D3B8E] px-5 py-2.5 rounded-full text-xs uppercase font-bold transform scale-90 group-hover:scale-100 shadow-lg inline-flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-base">visibility</span>
                         Voir le produit
@@ -801,21 +818,30 @@ const Boutique = () => {
                     </div>
                   </Link>
 
-                  <div className="p-4">
+                  <div className="p-3 sm:p-4 flex-1 flex flex-col">
                     <Link to={getProductUrl(product)}>
-                      <h3 className="font-['Playfair_Display'] text-base text-[#0D3B8E] font-semibold line-clamp-1 hover:text-[#F5B233] transition-colors">
+                      <h3 className="font-['Playfair_Display'] text-sm sm:text-base text-[#0D3B8E] font-semibold line-clamp-2 sm:line-clamp-1 hover:text-[#F5B233] transition-colors leading-snug">
                         {product.nom}
                       </h3>
                     </Link>
 
-                    <div className="pt-3 flex justify-between items-center mt-2 border-t border-[#e5e7eb]">
-                      <span className="font-['Playfair_Display'] text-lg text-[#0D3B8E] font-bold">
+                    <div className="pt-2.5 sm:pt-3 flex justify-between items-center mt-auto border-t border-[#e5e7eb]">
+                      <span className="font-['Playfair_Display'] text-sm sm:text-lg text-[#0D3B8E] font-bold">
                         {product.prix !== undefined ? `${product.prix} DT` : 'Sur devis'}
                       </span>
+
                       <button
                         onClick={() => addToCart(product)}
                         disabled={product.stock === 0}
-                        className="bg-[#0D3B8E] text-white px-4 py-1.5 rounded-full text-[10px] sm:text-xs uppercase tracking-widest font-semibold hover:bg-[#061A45] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label="Ajouter au panier"
+                        className="sm:hidden w-8 h-8 rounded-full bg-[#0D3B8E] text-white flex items-center justify-center hover:bg-[#061A45] transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                      >
+                        <span className="material-symbols-outlined text-base">add_shopping_cart</span>
+                      </button>
+                      <button
+                        onClick={() => addToCart(product)}
+                        disabled={product.stock === 0}
+                        className="hidden sm:inline-flex bg-[#0D3B8E] text-white px-4 py-1.5 rounded-full text-[10px] sm:text-xs uppercase tracking-widest font-semibold hover:bg-[#061A45] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {product.stock === 0 ? 'Indispo.' : 'Ajouter'}
                       </button>
@@ -831,22 +857,22 @@ const Boutique = () => {
       {/* ============================================================
           AVANTAGES
       ============================================================ */}
-      <section className="py-16 px-4 sm:px-6 md:px-12 bg-[#0D3B8E] text-white mt-12 relative overflow-hidden">
-        <div className="max-w-[1280px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-12 text-center relative z-10">
+      <section className="py-10 sm:py-14 md:py-16 px-4 sm:px-6 md:px-12 bg-[#0D3B8E] text-white mt-8 sm:mt-10 md:mt-12 relative overflow-hidden">
+        <div className="max-w-[1280px] mx-auto grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6 md:gap-12 text-center relative z-10">
           <div className="flex flex-col items-center">
-            <span className="material-symbols-outlined text-[#F5B233] text-4xl mb-4">rocket_launch</span>
-            <h3 className="font-['Playfair_Display'] text-xl mb-2 font-semibold">Express 24h</h3>
-            <p className="text-sm text-white/75">Traitement prioritaire pour une livraison record.</p>
+            <span className="material-symbols-outlined text-[#F5B233] text-3xl sm:text-4xl mb-3 sm:mb-4">rocket_launch</span>
+            <h3 className="font-['Playfair_Display'] text-lg sm:text-xl mb-1.5 sm:mb-2 font-semibold">Express 24h</h3>
+            <p className="text-xs sm:text-sm text-white/75">Traitement prioritaire pour une livraison record.</p>
           </div>
           <div className="flex flex-col items-center">
-            <span className="material-symbols-outlined text-[#F5B233] text-4xl mb-4">diamond</span>
-            <h3 className="font-['Playfair_Display'] text-xl mb-2 font-semibold">Finitions Premium</h3>
-            <p className="text-sm text-white/75">Un catalogue de textures et de dorures unique.</p>
+            <span className="material-symbols-outlined text-[#F5B233] text-3xl sm:text-4xl mb-3 sm:mb-4">diamond</span>
+            <h3 className="font-['Playfair_Display'] text-lg sm:text-xl mb-1.5 sm:mb-2 font-semibold">Finitions Premium</h3>
+            <p className="text-xs sm:text-sm text-white/75">Un catalogue de textures et de dorures unique.</p>
           </div>
           <div className="flex flex-col items-center">
-            <span className="material-symbols-outlined text-[#F5B233] text-4xl mb-4">verified_user</span>
-            <h3 className="font-['Playfair_Display'] text-xl mb-2 font-semibold">Paiement Sécurisé</h3>
-            <p className="text-sm text-white/75">Transactions protégées par cryptage SSL.</p>
+            <span className="material-symbols-outlined text-[#F5B233] text-3xl sm:text-4xl mb-3 sm:mb-4">verified_user</span>
+            <h3 className="font-['Playfair_Display'] text-lg sm:text-xl mb-1.5 sm:mb-2 font-semibold">Paiement Sécurisé</h3>
+            <p className="text-xs sm:text-sm text-white/75">Transactions protégées par cryptage SSL.</p>
           </div>
         </div>
       </section>
@@ -854,106 +880,61 @@ const Boutique = () => {
       {/* ============================================================
           FOOTER
       ============================================================ */}
-      <footer className="bg-[#061A45] text-white border-t-2 border-[#F5B233]/30 px-4 sm:px-6 md:px-12 py-12">
+      <footer className="bg-[#061A45] text-white border-t-2 border-[#F5B233]/30 px-4 sm:px-6 md:px-12 py-10 sm:py-12">
         <div className="max-w-[1400px] mx-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-10">
-            <div>
-              <h3 className="font-['Playfair_Display'] text-2xl text-[#F5B233] font-bold mb-3">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 mb-8 sm:mb-10">
+            <div className="col-span-2 md:col-span-1">
+              <h3 className="font-['Playfair_Display'] text-xl sm:text-2xl text-[#F5B233] font-bold mb-2 sm:mb-3">
                 Ulysse DeZign
               </h3>
-              <p className="text-sm text-white/50 italic mb-2">
+              <p className="text-xs sm:text-sm text-white/50 italic mb-1.5">
                 Plus qu'une imprimerie, une expérience.
               </p>
-              <p className="text-xs text-white/30">Djerba, Tunisie</p>
+              <p className="text-[11px] sm:text-xs text-white/30">Djerba, Tunisie</p>
             </div>
+
             <div>
-              <h4 className="text-xs uppercase tracking-widest text-[#F5B233] font-bold mb-3">
+              <h4 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#F5B233] font-bold mb-2.5 sm:mb-3">
                 Boutique
               </h4>
-              <ul className="space-y-2 text-sm text-white/60">
-                <li>
-                  <Link to="/catalogue" className="hover:text-[#F5B233] transition-colors">
-                    Tout le catalogue
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/c/stickers" className="hover:text-[#F5B233] transition-colors">
-                    Stickers
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/c/signaletique" className="hover:text-[#F5B233] transition-colors">
-                    Signalétique
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/c/impression" className="hover:text-[#F5B233] transition-colors">
-                    Impression
-                  </Link>
-                </li>
+              <ul className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-white/60">
+                <li><Link to="/catalogue" className="hover:text-[#F5B233] transition-colors">Tout le catalogue</Link></li>
+                <li><Link to="/c/stickers" className="hover:text-[#F5B233] transition-colors">Stickers</Link></li>
+                <li><Link to="/c/signaletique" className="hover:text-[#F5B233] transition-colors">Signalétique</Link></li>
+                <li><Link to="/c/impression" className="hover:text-[#F5B233] transition-colors">Impression</Link></li>
               </ul>
             </div>
+
             <div>
-              <h4 className="text-xs uppercase tracking-widest text-[#F5B233] font-bold mb-3">
+              <h4 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#F5B233] font-bold mb-2.5 sm:mb-3">
                 Société
               </h4>
-              <ul className="space-y-2 text-sm text-white/60">
-                <li>
-                  <Link to="/a-propos" className="hover:text-[#F5B233] transition-colors">
-                    À propos
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/realisations" className="hover:text-[#F5B233] transition-colors">
-                    Réalisations
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/services" className="hover:text-[#F5B233] transition-colors">
-                    Services
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/accueil" className="hover:text-[#F5B233] transition-colors">
-                    Site vitrine
-                  </Link>
-                </li>
+              <ul className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-white/60">
+                <li><Link to="/a-propos" className="hover:text-[#F5B233] transition-colors">À propos</Link></li>
+                <li><Link to="/realisations" className="hover:text-[#F5B233] transition-colors">Réalisations</Link></li>
+                <li><Link to="/services" className="hover:text-[#F5B233] transition-colors">Services</Link></li>
+                <li><Link to="/accueil" className="hover:text-[#F5B233] transition-colors">Site vitrine</Link></li>
               </ul>
             </div>
-            <div>
-              <h4 className="text-xs uppercase tracking-widest text-[#F5B233] font-bold mb-3">
+
+            <div className="col-span-2 sm:col-span-1 md:col-span-1">
+              <h4 className="text-[10px] sm:text-xs uppercase tracking-widest text-[#F5B233] font-bold mb-2.5 sm:mb-3">
                 Aide
               </h4>
-              <ul className="space-y-2 text-sm text-white/60">
+              <ul className="grid grid-cols-2 sm:grid-cols-1 gap-x-4 gap-y-1.5 sm:space-y-2 text-xs sm:text-sm text-white/60">
+                <li><Link to="/devis" className="hover:text-[#F5B233] transition-colors">Demander un devis</Link></li>
+                <li><Link to="/faq" className="hover:text-[#F5B233] transition-colors">FAQ</Link></li>
+                <li><Link to="/contact" className="hover:text-[#F5B233] transition-colors">Contact</Link></li>
                 <li>
-                  <Link to="/devis" className="hover:text-[#F5B233] transition-colors">
-                    Demander un devis
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/faq" className="hover:text-[#F5B233] transition-colors">
-                    FAQ
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/contact" className="hover:text-[#F5B233] transition-colors">
-                    Contact
-                  </Link>
-                </li>
-                <li>
-                  <a
-                    href="https://wa.me/21699477391"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[#F5B233] transition-colors"
-                  >
+                  <a href="https://wa.me/21699477391" target="_blank" rel="noopener noreferrer" className="hover:text-[#F5B233] transition-colors">
                     WhatsApp
                   </a>
                 </li>
               </ul>
             </div>
           </div>
-          <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-white/40">
+
+          <div className="pt-5 sm:pt-6 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-2 sm:gap-3 text-[11px] sm:text-xs text-white/40 text-center sm:text-left">
             <p>© 2025 Ulysse DeZign. Tous droits réservés.</p>
             <p>Djerba, Tunisie • +216 99 477 391</p>
           </div>
@@ -963,17 +944,23 @@ const Boutique = () => {
       {/* ============================================================
           BOTTOM NAV MOBILE
       ============================================================ */}
-      <nav className="md:hidden fixed bottom-0 left-0 w-full bg-white border-t border-[#e5e7eb] z-50 flex justify-around items-center h-16 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
+      <nav
+        className="md:hidden fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-[#e5e7eb] z-50 flex justify-around items-stretch h-16 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
         <Link
           to="/accueil"
-          className="flex flex-col items-center text-gray-400 hover:text-[#F5B233]"
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-[#F5B233] active:scale-95 transition"
         >
-          <span className="material-symbols-outlined text-lg">home</span>
-          <span className="text-[9px] uppercase tracking-wider">Vitrine</span>
+          <span className="material-symbols-outlined text-[22px]">home</span>
+          <span className="text-[9px] uppercase tracking-wider font-medium">Vitrine</span>
         </Link>
-        <Link to="/" className="flex flex-col items-center text-[#0D3B8E] font-semibold">
+        <Link
+          to="/"
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[#0D3B8E] font-semibold active:scale-95 transition"
+        >
           <span
-            className="material-symbols-outlined text-lg"
+            className="material-symbols-outlined text-[22px]"
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
             storefront
@@ -982,22 +969,22 @@ const Boutique = () => {
         </Link>
         <Link
           to="/panier"
-          className="flex flex-col items-center text-gray-400 hover:text-[#F5B233] relative"
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-[#F5B233] relative active:scale-95 transition"
         >
-          <span className="material-symbols-outlined text-lg">shopping_cart</span>
-          <span className="text-[9px] uppercase tracking-wider">Panier</span>
+          <span className="material-symbols-outlined text-[22px]">shopping_cart</span>
+          <span className="text-[9px] uppercase tracking-wider font-medium">Panier</span>
           {cartCount > 0 && (
-            <span className="absolute -top-1 -right-2 bg-[#F5B233] text-[#061A45] text-[8px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
+            <span className="absolute top-2 right-[22%] bg-[#F5B233] text-[#061A45] text-[9px] min-w-[16px] h-[16px] px-1 rounded-full flex items-center justify-center font-bold">
               {cartCount}
             </span>
           )}
         </Link>
         <Link
           to={profile ? '/erp/dashboard' : '/compte/connexion'}
-          className="flex flex-col items-center text-gray-400 hover:text-[#F5B233]"
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-[#F5B233] active:scale-95 transition"
         >
-          <span className="material-symbols-outlined text-lg">person</span>
-          <span className="text-[9px] uppercase tracking-wider">Compte</span>
+          <span className="material-symbols-outlined text-[22px]">person</span>
+          <span className="text-[9px] uppercase tracking-wider font-medium">Compte</span>
         </Link>
       </nav>
 

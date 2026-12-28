@@ -2,6 +2,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabaseErp } from '../lib/supabaseErp';
+import SEO from '../components/SEO';
+import { SITE_URL } from '../utils/siteConfig';
 
 const Checkout = () => {
   const navigate = useNavigate();

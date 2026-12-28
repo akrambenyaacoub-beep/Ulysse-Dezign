@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PublicHeader from '../components/layout/PublicHeader';
 import PublicFooter from '../components/layout/PublicFooter';
+import SEO from '../components/SEO';
+import { SITE_URL } from '../utils/siteConfig';
 
 const FAQ_ITEMS = [
   {
@@ -18,7 +20,7 @@ const FAQ_ITEMS = [
     a: "Nous travaillons idéalement avec des fichiers vectoriels : PDF, AI (Illustrator), EPS, SVG. Pour les images, privilégiez un PNG ou JPG à haute résolution (300 DPI minimum à taille réelle). Les fichiers PSD sont acceptés si les calques sont conservés.",
   },
   {
-    q: "Y a-t-il une quantité minimum ?",
+    q: 'Y a-t-il une quantité minimum ?',
     a: "Les quantités minimales varient selon les produits : 50 exemplaires pour les cartes de visite et stickers, 10 pour les impressions grand format. La boutique en ligne affiche les paliers disponibles sur chaque fiche produit.",
   },
   {
@@ -42,24 +44,74 @@ const FAQ_ITEMS = [
 const Faq = () => {
   const [openIndex, setOpenIndex] = useState(0);
 
+  const seoUrl = `${SITE_URL}/faq`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'FAQPage',
+        '@id': `${seoUrl}#faq`,
+        url: seoUrl,
+        mainEntity: FAQ_ITEMS.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${seoUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Accueil',
+            item: SITE_URL,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'FAQ',
+            item: seoUrl,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#081b38] font-['Montserrat']">
+      <SEO
+        title="Questions fréquentes — Ulysse DeZign"
+        description="Délais, formats de fichiers, paiement, livraison, quantités minimum : toutes les réponses à vos questions avant de commander."
+        url={seoUrl}
+        jsonLd={jsonLd}
+      />
+
       <PublicHeader />
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-[#061A45] via-[#0D3B8E] to-[#1349A8] text-white py-16 md:py-20 px-4 sm:px-6 md:px-12">
         <div className="absolute top-[-20%] left-[-10%] w-[400px] h-[400px] bg-[#F5B233]/15 rounded-full blur-[120px] pointer-events-none" />
         <div className="absolute bottom-[-20%] right-[-10%] w-[400px] h-[400px] bg-[#3B76E0]/30 rounded-full blur-[120px] pointer-events-none" />
+
         <div className="max-w-[1400px] mx-auto text-center relative z-10">
           <span className="inline-flex items-center gap-2 border border-[#F5B233]/50 bg-[#061A45]/60 backdrop-blur-md px-4 py-1.5 rounded-full mb-4">
             <span className="w-2 h-2 rounded-full bg-[#F5B233] animate-pulse" />
-            <span className="text-xs uppercase tracking-[0.2em] text-[#F5B233] font-bold">On vous répond</span>
+            <span className="text-xs uppercase tracking-[0.2em] text-[#F5B233] font-bold">
+              On vous répond
+            </span>
           </span>
           <h1 className="font-['Playfair_Display'] text-3xl sm:text-4xl md:text-5xl font-bold mb-3">
             Questions fréquentes
           </h1>
           <p className="text-blue-100/80 max-w-2xl mx-auto">
-            Délais, formats, paiement, livraison — tout ce qu'il faut savoir avant de commander.
+            Délais, formats, paiement, livraison — tout ce qu'il faut savoir avant
+            de commander.
           </p>
         </div>
       </section>
@@ -82,9 +134,11 @@ const Faq = () => {
                   onClick={() => setOpenIndex(isOpen ? -1 : idx)}
                   className="w-full flex items-center justify-between gap-4 p-5 sm:p-6 text-left"
                 >
-                  <span className={`font-['Playfair_Display'] text-base sm:text-lg font-bold transition-colors ${
-                    isOpen ? 'text-[#0D3B8E]' : 'text-[#061A45]'
-                  }`}>
+                  <span
+                    className={`font-['Playfair_Display'] text-base sm:text-lg font-bold transition-colors ${
+                      isOpen ? 'text-[#0D3B8E]' : 'text-[#061A45]'
+                    }`}
+                  >
                     {item.q}
                   </span>
                   <span

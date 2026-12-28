@@ -1,6 +1,6 @@
 // src/App.jsx
 import { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -63,17 +63,8 @@ import AdminProduits from './pages/Admin/AdminProduits';
 import { useNativePlatform } from './hooks/useNativePlatform';
 
 // ============================================================
-// WRAPPERS UTILITAIRES
+// WRAPPER ERP (ProtectedRoute + Layout)
 // ============================================================
-
-// Redirige /c/:slug → /catalogue?cat=:slug
-// (Phase 4 : deviendra une vraie page catégorie SEO)
-const CategoryRedirect = () => {
-  const { slug } = useParams();
-  return <Navigate to={`/catalogue?cat=${slug}`} replace />;
-};
-
-// Wrapper ERP (ProtectedRoute + Layout, factorisé)
 const Erp = ({ children }) => (
   <ProtectedRoute>
     <Layout>{children}</Layout>
@@ -111,11 +102,15 @@ function App() {
           <Routes>
 
             {/* ============================================================
-                PUBLIC — BOUTIQUE (home)
+                PUBLIC — BOUTIQUE (layout persistant)
+                Garde <Boutique /> monté entre /, /catalogue et /c/:slug
+                → pas de spinner, pas de retour en haut au clic catégorie
             ============================================================ */}
-            <Route path="/" element={<Boutique />} />
-            <Route path="/catalogue" element={<Boutique />} />
-            <Route path="/c/:slug" element={<CategoryRedirect />} />
+            <Route element={<Boutique />}>
+              <Route path="/" element={null} />
+              <Route path="/catalogue" element={null} />
+              <Route path="/c/:slug" element={null} />
+            </Route>
 
             {/* ============================================================
                 PUBLIC — FICHE PRODUIT (Phase 2 ✅)

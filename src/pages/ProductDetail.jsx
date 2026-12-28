@@ -3,6 +3,9 @@ import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabaseErp } from '../lib/supabaseErp';
 import StickerOrderForm from '../components/StickerOrderForm';
+import SEO from '../components/SEO';
+import { SITE_URL } from '../utils/siteConfig';
+import { getProductUrl, extractIdFromSlug, slugify } from '../utils/slugify';
 
 // ============================================================
 // Configurateur par catégorie
@@ -89,8 +92,24 @@ const getConfig = (categorie) => {
   return CONFIGURATORS.default;
 };
 
+// Convertit un nom de catégorie DB → slug de route (/c/slug)
+const getCategorySlug = (categorie) => {
+  if (!categorie) return null;
+  const lower = categorie.toLowerCase();
+  if (lower.includes('sticker')) return 'stickers';
+  if (lower.includes('papeterie') || lower.includes('carte')) return 'papeterie';
+  if (lower.includes('signal')) return 'signaletique';
+  if (lower.includes('impression')) return 'impression';
+  if (lower.includes('digital')) return 'digital';
+  if (lower.includes('menu')) return 'menu';
+  if (lower.includes('packaging')) return 'packaging';
+  if (lower.includes('goodies') || lower.includes('autre')) return 'autres';
+  return slugify(categorie);
+};
+
 const ProductDetail = () => {
-  const { id } = useParams();
+  // ✅ Phase 4 : le param peut être un slug ("nom-12" ou "nom-custom") ou un ID ("12")
+  const { id: urlParam } = useParams();
   const navigate = useNavigate();
 
   const [product, setProduct] = useState(null);
@@ -105,22 +124,59 @@ const ProductDetail = () => {
 
   const [showStickerForm, setShowStickerForm] = useState(false);
 
-  const isSticker = product?.categorie?.toLowerCase().includes('sticker') ||
-                    product?.nom?.toLowerCase().includes('sticker');
+  const isSticker =
+    product?.categorie?.toLowerCase().includes('sticker') ||
+    product?.nom?.toLowerCase().includes('sticker');
 
+  // ============================================================
+  // FETCH — slug exact → fallback ID → fallback nom
+  // ============================================================
   useEffect(() => {
     const fetchProduct = async () => {
       try {
         setLoading(true);
         setError(null);
-        const { data, error } = await supabaseErp
+
+        let data = null;
+
+        // 1) Slug exact (produits avec slug en DB)
+        const { data: bySlug } = await supabaseErp
           .from('erp_produits')
           .select('*')
-          .eq('id', id)
-          .single();
-        if (error) throw error;
-        if (!data) throw new Error('Produit introuvable');
+          .eq('slug', urlParam)
+          .maybeSingle();
+        if (bySlug) data = bySlug;
 
+        // 2) Fallback : extraire ID depuis "slug-12" ou "12"
+        if (!data) {
+          const extractedId = extractIdFromSlug(urlParam);
+          if (extractedId) {
+            const { data: byId } = await supabaseErp
+              .from('erp_produits')
+              .select('*')
+              .eq('id', extractedId)
+              .maybeSingle();
+            if (byId) data = byId;
+          }
+        }
+
+        // 3) Fallback : recherche par nom slugifié (si l'ID a changé)
+        if (!data) {
+          const { data: all } = await supabaseErp
+            .from('erp_produits')
+            .select('*');
+          if (all) {
+            const target = slugify(urlParam);
+            data =
+              all.find(
+                (p) =>
+                  slugify(p.nom) === target ||
+                  slugify(p.nom) === target.replace(/-\d+$/, '')
+              ) || null;
+          }
+        }
+
+        if (!data) throw new Error('Produit introuvable');
         setProduct(data);
 
         // Config par défaut
@@ -147,8 +203,11 @@ const ProductDetail = () => {
       }
     };
     fetchProduct();
-  }, [id]);
+  }, [urlParam]);
 
+  // ============================================================
+  // LOADING / ERROR
+  // ============================================================
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
@@ -162,8 +221,13 @@ const ProductDetail = () => {
       <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-center px-4">
         <div>
           <span className="text-6xl block mb-4">⚠️</span>
-          <p className="text-[#43474f] font-['Montserrat'] mb-6">{error || 'Produit introuvable'}</p>
-          <Link to="/catalogue" className="bg-[#0D3B8E] text-white px-6 py-3 rounded-full hover:bg-[#061A45] transition-colors">
+          <p className="text-[#43474f] font-['Montserrat'] mb-6">
+            {error || 'Produit introuvable'}
+          </p>
+          <Link
+            to="/catalogue"
+            className="bg-[#0D3B8E] text-white px-6 py-3 rounded-full hover:bg-[#061A45] transition-colors"
+          >
             Retour au catalogue
           </Link>
         </div>
@@ -171,6 +235,9 @@ const ProductDetail = () => {
     );
   }
 
+  // ============================================================
+  // CALCULS CONFIGURATEUR
+  // ============================================================
   const cfg = getConfig(product.categorie);
   const size = cfg.sizes.find((s) => s.id === sizeId) || cfg.sizes[0];
   const finish = cfg.finishes.find((f) => f.id === finishId) || cfg.finishes[0];
@@ -180,6 +247,85 @@ const ProductDetail = () => {
   const unitPrice = basePrice * size.multiplier * finish.multiplier * qtyOpt.factor;
   const totalPrice = unitPrice * qtyOpt.q;
 
+  const price = (n) => Number(n.toFixed(2));
+
+  // ============================================================
+  // SEO — Phase 4
+  // ============================================================
+  const seoTitle = `${product.nom} — Ulysse DeZign`;
+  const seoDescription = product.description
+    ? product.description.slice(0, 155)
+    : `Achetez ${product.nom} en ligne chez Ulysse DeZign. Finitions premium, livraison rapide en Tunisie.`;
+  const seoUrl = `${SITE_URL}${getProductUrl(product)}`;
+  const categorySlug = getCategorySlug(product.categorie);
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Product',
+        '@id': `${seoUrl}#product`,
+        name: product.nom,
+        description: product.description || undefined,
+        image: product.image_url || undefined,
+        sku: String(product.id),
+        category: product.categorie || undefined,
+        brand: { '@type': 'Brand', name: 'Ulysse DeZign' },
+        offers:
+          product.prix !== undefined
+            ? {
+                '@type': 'Offer',
+                url: seoUrl,
+                price: Number(product.prix),
+                priceCurrency: 'TND',
+                availability:
+                  product.stock === 0
+                    ? 'https://schema.org/OutOfStock'
+                    : 'https://schema.org/InStock',
+                seller: { '@type': 'Organization', name: 'Ulysse DeZign' },
+              }
+            : undefined,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${seoUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Accueil',
+            item: SITE_URL,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Catalogue',
+            item: `${SITE_URL}/catalogue`,
+          },
+          ...(categorySlug
+            ? [
+                {
+                  '@type': 'ListItem',
+                  position: 3,
+                  name: product.categorie,
+                  item: `${SITE_URL}/c/${categorySlug}`,
+                },
+              ]
+            : []),
+          {
+            '@type': 'ListItem',
+            position: categorySlug ? 4 : 3,
+            name: product.nom,
+            item: seoUrl,
+          },
+        ],
+      },
+    ],
+  };
+
+  // ============================================================
+  // AJOUT AU PANIER
+  // ============================================================
   const addToCart = () => {
     const configKey = `${product.id}-${size.id}-${finish.id}-${qtyOpt.q}`;
     const savedCart = localStorage.getItem('cart');
@@ -192,7 +338,9 @@ const ProductDetail = () => {
       cart.push({
         id: configKey,
         productId: product.id,
-        name: `${product.nom} — ${size.label}${size.dim ? ` (${size.dim})` : ''} / ${finish.label} × ${qtyOpt.q}`,
+        name: `${product.nom} — ${size.label}${
+          size.dim ? ` (${size.dim})` : ''
+        } / ${finish.label} × ${qtyOpt.q}`,
         price: Number(totalPrice.toFixed(2)),
         unitPrice: Number(unitPrice.toFixed(2)),
         image: product.image_url || '/placeholder-product.jpg',
@@ -215,10 +363,22 @@ const ProductDetail = () => {
     setTimeout(() => setAddedFeedback(false), 1800);
   };
 
-  const price = (n) => Number(n.toFixed(2));
-
+  // ============================================================
+  // RENDU
+  // ============================================================
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#081b38] font-['Montserrat'] pb-20">
+
+      {/* ✅ Phase 4 : balises SEO dynamiques */}
+      <SEO
+        title={seoTitle}
+        description={seoDescription}
+        url={seoUrl}
+        type="product"
+        image={product.image_url || undefined}
+        jsonLd={jsonLd}
+      />
+
       {/* Header simplifié */}
       <header className="sticky top-0 z-50 bg-white border-b border-[#e5e7eb] shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between h-16">
@@ -228,11 +388,19 @@ const ProductDetail = () => {
             </span>
           </Link>
           <nav className="flex items-center gap-4">
-            <Link to="/catalogue" className="text-sm font-semibold text-[#0D3B8E] hover:text-[#F5B233] transition-colors">
+            <Link
+              to="/catalogue"
+              className="text-sm font-semibold text-[#0D3B8E] hover:text-[#F5B233] transition-colors"
+            >
               Catalogue
             </Link>
-            <Link to="/panier" className="text-[#0D3B8E] hover:text-[#F5B233]">
-              <span className="material-symbols-outlined text-2xl">shopping_cart</span>
+            <Link
+              to="/panier"
+              className="text-[#0D3B8E] hover:text-[#F5B233]"
+            >
+              <span className="material-symbols-outlined text-2xl">
+                shopping_cart
+              </span>
             </Link>
           </nav>
         </div>
@@ -240,24 +408,39 @@ const ProductDetail = () => {
 
       {/* Breadcrumb */}
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 pt-6">
-        <div className="flex items-center gap-2 text-xs text-[#43474f]">
-          <Link to="/" className="hover:text-[#F5B233]">Accueil</Link>
-          <span className="material-symbols-outlined text-sm">chevron_right</span>
-          <Link to="/catalogue" className="hover:text-[#F5B233]">Catalogue</Link>
-          {product.categorie && (
+        <nav
+          aria-label="Fil d'Ariane"
+          className="flex items-center gap-2 text-xs text-[#43474f] overflow-x-auto no-scrollbar pb-1"
+        >
+          <Link to="/" className="hover:text-[#F5B233] shrink-0">
+            Accueil
+          </Link>
+          <span className="material-symbols-outlined text-sm shrink-0">
+            chevron_right
+          </span>
+          <Link to="/catalogue" className="hover:text-[#F5B233] shrink-0">
+            Catalogue
+          </Link>
+          {product.categorie && categorySlug && (
             <>
-              <span className="material-symbols-outlined text-sm">chevron_right</span>
+              <span className="material-symbols-outlined text-sm shrink-0">
+                chevron_right
+              </span>
               <Link
-                to={`/catalogue?cat=${(product.categorie || '').toLowerCase()}`}
-                className="hover:text-[#F5B233]"
+                to={`/c/${categorySlug}`}
+                className="hover:text-[#F5B233] shrink-0"
               >
                 {product.categorie}
               </Link>
             </>
           )}
-          <span className="material-symbols-outlined text-sm">chevron_right</span>
-          <span className="text-[#0D3B8E] font-semibold truncate">{product.nom}</span>
-        </div>
+          <span className="material-symbols-outlined text-sm shrink-0">
+            chevron_right
+          </span>
+          <span className="text-[#0D3B8E] font-semibold truncate">
+            {product.nom}
+          </span>
+        </nav>
       </div>
 
       {/* Contenu principal */}
@@ -271,7 +454,9 @@ const ProductDetail = () => {
                 src={product.image_url || '/placeholder-product.jpg'}
                 alt={product.nom}
                 className="w-full h-full object-cover"
-                onError={(e) => { e.target.src = '/placeholder-product.jpg'; }}
+                onError={(e) => {
+                  e.target.src = '/placeholder-product.jpg';
+                }}
               />
               {product.featured && (
                 <span className="absolute top-4 left-4 bg-[#F5B233] text-[#061A45] text-[10px] uppercase tracking-widest font-extrabold px-3 py-1.5 rounded-full shadow">
@@ -280,7 +465,9 @@ const ProductDetail = () => {
               )}
               {product.stock === 0 && (
                 <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                  <span className="bg-white text-[#061A45] px-6 py-2 rounded-full font-bold">Indisponible</span>
+                  <span className="bg-white text-[#061A45] px-6 py-2 rounded-full font-bold">
+                    Indisponible
+                  </span>
                 </div>
               )}
             </div>
@@ -307,13 +494,16 @@ const ProductDetail = () => {
             {isSticker ? (
               <div className="p-6 rounded-2xl bg-[#061A45] text-white mb-6">
                 <div className="flex items-start gap-3 mb-4">
-                  <span className="material-symbols-outlined text-[#F5B233] text-3xl">palette</span>
+                  <span className="material-symbols-outlined text-[#F5B233] text-3xl">
+                    palette
+                  </span>
                   <div>
                     <h3 className="font-['Playfair_Display'] text-xl font-bold mb-1">
                       Stickers 100 % personnalisables
                     </h3>
                     <p className="text-blue-100/80 text-sm">
-                      Importez votre visuel, choisissez la découpe et la finition — on s'occupe du reste.
+                      Importez votre visuel, choisissez la découpe et la
+                      finition — on s'occupe du reste.
                     </p>
                   </div>
                 </div>
@@ -321,7 +511,9 @@ const ProductDetail = () => {
                   onClick={() => setShowStickerForm(true)}
                   className="w-full bg-[#F5B233] text-[#061A45] px-6 py-3 rounded-full font-bold hover:bg-[#FFCA57] transition-colors inline-flex items-center justify-center gap-2"
                 >
-                  <span className="material-symbols-outlined">add_photo_alternate</span>
+                  <span className="material-symbols-outlined">
+                    add_photo_alternate
+                  </span>
                   Configurer mon sticker
                 </button>
               </div>
@@ -344,7 +536,11 @@ const ProductDetail = () => {
                         }`}
                       >
                         {s.label}
-                        {s.dim && <span className="ml-1 text-[10px] opacity-70">({s.dim})</span>}
+                        {s.dim && (
+                          <span className="ml-1 text-[10px] opacity-70">
+                            ({s.dim})
+                          </span>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -397,15 +593,23 @@ const ProductDetail = () => {
                 {/* Récap prix */}
                 <div className="p-5 rounded-2xl bg-white border border-[#e5e7eb] shadow-[0_2px_12px_rgba(0,0,0,0.04)] mb-5">
                   <div className="flex justify-between items-baseline mb-2">
-                    <span className="text-sm text-[#43474f]">Prix unitaire</span>
-                    <span className="font-semibold text-[#0D3B8E]">{price(unitPrice)} DT</span>
+                    <span className="text-sm text-[#43474f]">
+                      Prix unitaire
+                    </span>
+                    <span className="font-semibold text-[#0D3B8E]">
+                      {price(unitPrice)} DT
+                    </span>
                   </div>
                   <div className="flex justify-between items-baseline mb-3 pb-3 border-b border-[#e5e7eb]">
                     <span className="text-sm text-[#43474f]">Quantité</span>
-                    <span className="font-semibold text-[#0D3B8E]">× {qtyOpt.q}</span>
+                    <span className="font-semibold text-[#0D3B8E]">
+                      × {qtyOpt.q}
+                    </span>
                   </div>
                   <div className="flex justify-between items-baseline">
-                    <span className="text-sm font-bold text-[#061A45] uppercase tracking-wider">Total</span>
+                    <span className="text-sm font-bold text-[#061A45] uppercase tracking-wider">
+                      Total
+                    </span>
                     <span className="font-['Playfair_Display'] text-3xl font-bold text-[#0D3B8E]">
                       {price(totalPrice)} DT
                     </span>
@@ -422,7 +626,9 @@ const ProductDetail = () => {
                   disabled={product.stock === 0}
                   className="flex-1 bg-[#0D3B8E] text-white px-6 py-4 rounded-full font-bold hover:bg-[#061A45] transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_10px_30px_-8px_rgba(13,59,142,0.5)]"
                 >
-                  <span className="material-symbols-outlined">add_shopping_cart</span>
+                  <span className="material-symbols-outlined">
+                    add_shopping_cart
+                  </span>
                   {addedFeedback ? '✓ Ajouté au panier' : 'Ajouter au panier'}
                 </button>
                 <Link
@@ -437,15 +643,21 @@ const ProductDetail = () => {
             {/* Réassurance */}
             <div className="mt-6 pt-6 border-t border-[#e5e7eb] flex flex-wrap gap-x-6 gap-y-3 text-xs text-[#43474f]">
               <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[#F5B233]">local_shipping</span>
+                <span className="material-symbols-outlined text-[#F5B233]">
+                  local_shipping
+                </span>
                 Livraison 24-48h
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[#F5B233]">verified</span>
+                <span className="material-symbols-outlined text-[#F5B233]">
+                  verified
+                </span>
                 Qualité premium
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[#F5B233]">support_agent</span>
+                <span className="material-symbols-outlined text-[#F5B233]">
+                  support_agent
+                </span>
                 Support dédié
               </span>
             </div>
@@ -461,9 +673,10 @@ const ProductDetail = () => {
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
             {related.map((p) => (
+              // ✅ Phase 4 : lien via getProductUrl (slug)
               <Link
                 key={p.id}
-                to={`/p/${p.id}`}
+                to={getProductUrl(p)}
                 className="group bg-white rounded-2xl border border-[#e5e7eb] hover:border-[#F5B233] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl overflow-hidden"
               >
                 <div className="aspect-square overflow-hidden bg-[#F8FAFC]">
@@ -471,7 +684,9 @@ const ProductDetail = () => {
                     src={p.image_url || '/placeholder-product.jpg'}
                     alt={p.nom}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    onError={(e) => { e.target.src = '/placeholder-product.jpg'; }}
+                    onError={(e) => {
+                      e.target.src = '/placeholder-product.jpg';
+                    }}
                   />
                 </div>
                 <div className="p-3">
@@ -507,6 +722,8 @@ const ProductDetail = () => {
 
       <style>{`
         .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
     </div>
   );

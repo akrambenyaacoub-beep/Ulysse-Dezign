@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /panier
+Disallow: /commande
+Disallow: /erp/
+Disallow: /compte/
+
+Sitemap: ulyssedezign.com

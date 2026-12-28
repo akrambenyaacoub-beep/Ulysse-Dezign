@@ -289,6 +289,73 @@ const Boutique = () => {
     );
 
   // =====================================================
+  // BARRE CATÉGORIES (réutilisable : header md+ / sous Hero mobile)
+  // =====================================================
+  const categoryBar = (
+    <div className="bg-[#F8FAFC] border-b border-[#e5e7eb] relative">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12">
+        <div
+          className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar h-10 sm:h-11 md:h-12"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {categories.map((cat) => {
+            const isActive = selectedCategory === cat.id;
+            const count = getCategoryCount(cat.id);
+            const fallbackIcon =
+              cat.id === 'packaging'
+                ? 'inventory_2'
+                : cat.id === 'autres'
+                ? 'redeem'
+                : 'category';
+
+            return (
+              <Link
+                key={cat.id}
+                to={getCategoryUrl(cat.id)}
+                className={`shrink-0 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all ${
+                  isActive
+                    ? 'bg-[#0D3B8E] text-white shadow-[0_2px_8px_-2px_rgba(13,59,142,0.4)]'
+                    : 'text-[#43474f] hover:bg-white hover:text-[#0D3B8E] hover:shadow-sm'
+                }`}
+              >
+                {cat.customIcon ? (
+                  <img
+                    src={cat.customIcon}
+                    alt={cat.label}
+                    className={`w-4 h-4 object-contain ${isActive ? '' : 'opacity-80'}`}
+                  />
+                ) : (
+                  <span
+                    className={`material-symbols-outlined text-base ${
+                      isActive ? 'text-[#F5B233]' : 'text-[#0D3B8E]'
+                    }`}
+                  >
+                    {cat.id === 'all' ? 'grid_view' : fallbackIcon}
+                  </span>
+                )}
+                <span>{cat.label}</span>
+                {count > 0 && (
+                  <span
+                    className={`text-[10px] font-bold px-1.5 rounded-full ${
+                      isActive
+                        ? 'bg-[#F5B233] text-[#061A45]'
+                        : 'bg-white text-gray-400 border border-[#e5e7eb]'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+      {/* Indice de scroll mobile */}
+      <div className="absolute top-0 right-0 h-full w-8 bg-gradient-to-l from-[#F8FAFC] to-transparent pointer-events-none md:hidden" />
+    </div>
+  );
+
+  // =====================================================
   // RENDU
   // =====================================================
   return (
@@ -320,7 +387,9 @@ const Boutique = () => {
       )}
 
       {/* ============================================================
-          NAVBAR 3 BANDES — Optimisée mobile / tablette
+          NAVBAR 3 BANDES
+          • Mobile : bandes 1 et 3 masquées (bande 3 passe sous le Hero)
+          • Tablette/desktop : 3 bandes complètes
       ============================================================ */}
       <header className="sticky top-0 z-50 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
 
@@ -427,68 +496,8 @@ const Boutique = () => {
           </div>
         </div>
 
-        {/* BANDE 3 — Catégories (scroll horizontal tactile) */}
-        <div className="bg-[#F8FAFC] border-b border-[#e5e7eb] relative">
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12">
-            <div
-              className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar h-10 sm:h-11 md:h-12"
-              style={{ WebkitOverflowScrolling: 'touch' }}
-            >
-              {categories.map((cat) => {
-                const isActive = selectedCategory === cat.id;
-                const count = getCategoryCount(cat.id);
-                const fallbackIcon =
-                  cat.id === 'packaging'
-                    ? 'inventory_2'
-                    : cat.id === 'autres'
-                    ? 'redeem'
-                    : 'category';
-
-                return (
-                  <Link
-                    key={cat.id}
-                    to={getCategoryUrl(cat.id)}
-                    className={`shrink-0 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-all ${
-                      isActive
-                        ? 'bg-[#0D3B8E] text-white shadow-[0_2px_8px_-2px_rgba(13,59,142,0.4)]'
-                        : 'text-[#43474f] hover:bg-white hover:text-[#0D3B8E] hover:shadow-sm'
-                    }`}
-                  >
-                    {cat.customIcon ? (
-                      <img
-                        src={cat.customIcon}
-                        alt={cat.label}
-                        className={`w-4 h-4 object-contain ${isActive ? '' : 'opacity-80'}`}
-                      />
-                    ) : (
-                      <span
-                        className={`material-symbols-outlined text-base ${
-                          isActive ? 'text-[#F5B233]' : 'text-[#0D3B8E]'
-                        }`}
-                      >
-                        {cat.id === 'all' ? 'grid_view' : fallbackIcon}
-                      </span>
-                    )}
-                    <span>{cat.label}</span>
-                    {count > 0 && (
-                      <span
-                        className={`text-[10px] font-bold px-1.5 rounded-full ${
-                          isActive
-                            ? 'bg-[#F5B233] text-[#061A45]'
-                            : 'bg-white text-gray-400 border border-[#e5e7eb]'
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-          {/* Indice de scroll mobile */}
-          <div className="absolute top-0 right-0 h-full w-8 bg-gradient-to-l from-[#F8FAFC] to-transparent pointer-events-none md:hidden" />
-        </div>
+        {/* BANDE 3 — Catégories : uniquement tablette + desktop */}
+        <div className="hidden md:block">{categoryBar}</div>
       </header>
 
       {/* ============================================================
@@ -583,7 +592,6 @@ const Boutique = () => {
                           product.nom?.toLowerCase().includes('sticker');
                         return (
                           <div key={product.id} className="snap-center shrink-0 w-full relative group">
-                            {/* Carré strict */}
                             <div className="relative aspect-square overflow-hidden rounded-xl bg-[#0A2359]">
                               <img
                                 src={product.image_url || '/placeholder-product.jpg'}
@@ -679,6 +687,9 @@ const Boutique = () => {
           </div>
         </div>
       </section>
+
+      {/* ✅ MOBILE UNIQUEMENT : barre catégories sous le Hero */}
+      <div className="md:hidden">{categoryBar}</div>
 
       {/* ============================================================
           CATALOGUE
@@ -799,7 +810,6 @@ const Boutique = () => {
                         e.target.src = '/placeholder-product.jpg';
                       }}
                     />
-                    {/* Overlay hover (desktop/tablette) */}
                     <div className="hidden md:flex absolute inset-0 bg-[#0D3B8E]/65 opacity-0 group-hover:opacity-100 transition-opacity duration-500 items-center justify-center">
                       <span className="bg-white text-[#0D3B8E] px-5 py-2.5 rounded-full text-xs uppercase font-bold transform scale-90 group-hover:scale-100 shadow-lg inline-flex items-center gap-1.5">
                         <span className="material-symbols-outlined text-base">visibility</span>
@@ -820,7 +830,6 @@ const Boutique = () => {
                         {product.prix !== undefined ? `${product.prix} DT` : 'Sur devis'}
                       </span>
 
-                      {/* Mobile : bouton rond compact ; Tablette/Desktop : bouton texte */}
                       <button
                         onClick={() => addToCart(product)}
                         disabled={product.stock === 0}
@@ -869,12 +878,11 @@ const Boutique = () => {
       </section>
 
       {/* ============================================================
-          FOOTER — Optimisé mobile (2 colonnes pour les liens)
+          FOOTER
       ============================================================ */}
       <footer className="bg-[#061A45] text-white border-t-2 border-[#F5B233]/30 px-4 sm:px-6 md:px-12 py-10 sm:py-12">
         <div className="max-w-[1400px] mx-auto">
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 mb-8 sm:mb-10">
-            {/* Marque : pleine largeur sur mobile */}
             <div className="col-span-2 md:col-span-1">
               <h3 className="font-['Playfair_Display'] text-xl sm:text-2xl text-[#F5B233] font-bold mb-2 sm:mb-3">
                 Ulysse DeZign
@@ -934,7 +942,7 @@ const Boutique = () => {
       </footer>
 
       {/* ============================================================
-          BOTTOM NAV MOBILE (tactile pleine largeur)
+          BOTTOM NAV MOBILE
       ============================================================ */}
       <nav
         className="md:hidden fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-[#e5e7eb] z-50 flex justify-around items-stretch h-16 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]"

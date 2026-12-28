@@ -10,9 +10,6 @@ import LuxuryMasonryGallery from '../components/portfolio/LuxuryMasonryGallery';
 import StatsSection from '../components/sections/StatsSection';
 import ContactSection from '../components/sections/ContactSection';
 
-// =====================================================
-// 1. DONNÉES
-// =====================================================
 const SERVICES_LIST = [
   { id: '01', title: 'Conception graphique', subtitle: 'Identité & Design', description: 'Création de logos, chartes graphiques et supports de communication sur-mesure pour affirmer votre image de marque.', icon: 'draw' },
   { id: '02', title: 'Création de contenus', subtitle: 'Digital & Print', description: 'Élaboration de visuels percutants, rédaction web et gestion de vos réseaux sociaux pour engager votre audience.', icon: 'auto_awesome' },
@@ -28,9 +25,6 @@ const PROCESS_STEPS = [
   { step: 4, title: 'Livraison', subtitle: 'On vous livre', description: 'Livraison rapide.' }
 ];
 
-// =====================================================
-// 2. COMPOSANT PRINCIPAL
-// =====================================================
 const LandingPage = () => {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
@@ -44,25 +38,37 @@ const LandingPage = () => {
   }, []);
 
   useEffect(() => {
-    // 👇 On écoute le scroll natif du navigateur (window)
     const handleScroll = () => {
       setShowScrollTop(window.scrollY > 500);
     };
-    
     window.addEventListener('scroll', handleScroll);
-
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
+  // 👇 NOUVEAU : scroller vers la section si l'URL contient un #hash
+  //    (ex: /accueil#services → scrolle automatiquement à la section Services)
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash) {
+      const id = hash.replace('#', '');
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) {
+          const headerHeight = document.querySelector('header')?.offsetHeight || 80;
+          const y = el.getBoundingClientRect().top + window.pageYOffset - headerHeight - 20;
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+      }, 150);
+    }
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#081b38] font-['Montserrat']">
-      
+
       <Navbar scrollTo={scrollTo} />
 
-      {/* 👇 La div .snap-container a été supprimée. Le scroll est géré par le body. */}
-      
       {/* 1. HERO */}
       <div className="snap-section w-full">
         <HeroSection scrollTo={scrollTo} />
@@ -78,72 +84,64 @@ const LandingPage = () => {
         <LuxuryMasonryGallery />
       </div>
 
-     {/* 4. SERVICES & PROCESSUS */}
-<div className="snap-section w-full">
-  <section className="relative min-h-screen flex flex-col justify-center overflow-hidden bg-[#071325] py-20" id="services">
-    
-    <div className="absolute inset-0 bg-gradient-to-b from-[#071325] to-[#0A1628]" />
-    
-    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 relative z-10 w-full h-full flex flex-col justify-center">
-      
-      {/* En-tête */}
-      <div className="text-center mb-16">
-        <p className="text-[10px] uppercase tracking-[0.4em] text-[#F0C75E] font-bold font-['Montserrat'] mb-4">
-          Notre Savoir-Faire
-        </p>
-        <h2 className="font-['Playfair_Display'] text-4xl md:text-5xl lg:text-6xl text-white font-bold tracking-tight">
-          Une expertise <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-[#F0C75E] to-[#d4aa3a]">complète</span>
-        </h2>
-      </div>
+      {/* 4. SERVICES & PROCESSUS */}
+      <div className="snap-section w-full">
+        <section className="relative min-h-screen flex flex-col justify-center overflow-hidden bg-[#071325] py-20" id="services">
+          <div className="absolute inset-0 bg-gradient-to-b from-[#071325] to-[#0A1628]" />
 
-      {/* Les 5 services (Taille maîtrisée, centrées) */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 md:gap-6 w-full mb-20">
-        {SERVICES_LIST.map((service) => (
-          <div 
-            key={service.id} 
-            className="group relative flex flex-col justify-center p-6 border border-white/5 bg-white/[0.02] rounded-2xl hover:bg-white/[0.05] transition-all duration-500 overflow-hidden min-h-[180px]"
-          >
-            {/* Effet de ligne dorée qui monte du bas au survol */}
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#F0C75E] to-[#d4aa3a] transform translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-out" />
-            
-            <span className="text-[10px] font-bold text-[#F0C75E]/50 group-hover:text-[#F0C75E] mb-4 transition-colors duration-500">
-              {service.id}
-            </span>
-            <h3 className="font-['Playfair_Display'] text-lg md:text-xl text-white/80 group-hover:text-white font-bold leading-tight mb-4 transition-colors duration-500">
-              {service.title}
-            </h3>
-            <p className="text-[9px] uppercase tracking-widest text-[#F0C75E]/70 group-hover:text-[#F0C75E] font-semibold mt-auto transition-colors duration-500">
-              {service.subtitle}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Timeline Processus */}
-      <div className="w-full flex flex-col items-center">
-        <div className="flex items-center gap-4 mb-8">
-          <span className="w-12 h-px bg-[#F0C75E]/30"></span>
-          <p className="text-[10px] uppercase tracking-[0.3em] text-[#F0C75E] font-bold font-['Montserrat']">Notre Processus</p>
-          <span className="w-12 h-px bg-[#F0C75E]/30"></span>
-        </div>
-        
-        <div className="relative w-full max-w-5xl flex items-center justify-between">
-          <div className="absolute top-5 left-[10%] right-[10%] h-px bg-gradient-to-r from-transparent via-[#F0C75E]/30 to-transparent z-0" />
-          {PROCESS_STEPS.map((step, idx) => (
-            <div key={idx} className="relative z-10 flex flex-col items-center text-center group">
-              <div className="w-10 h-10 rounded-full bg-[#071325] border border-[#F0C75E]/40 flex items-center justify-center text-[#F0C75E] font-['Playfair_Display'] text-sm font-bold mb-4 group-hover:scale-110 group-hover:bg-[#F0C75E] group-hover:text-[#071325] transition-all duration-500 shadow-[0_0_15px_-3px_rgba(240,199,94,0.3)]">
-                {step.step}
-              </div>
-              <span className="text-[8px] font-bold text-[#F0C75E] uppercase tracking-widest mb-1">{step.subtitle}</span>
-              <h4 className="font-['Playfair_Display'] text-base text-white font-semibold">{step.title}</h4>
+          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 md:px-12 relative z-10 w-full h-full flex flex-col justify-center">
+            <div className="text-center mb-16">
+              <p className="text-[10px] uppercase tracking-[0.4em] text-[#F0C75E] font-bold font-['Montserrat'] mb-4">
+                Notre Savoir-Faire
+              </p>
+              <h2 className="font-['Playfair_Display'] text-4xl md:text-5xl lg:text-6xl text-white font-bold tracking-tight">
+                Une expertise <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-[#F0C75E] to-[#d4aa3a]">complète</span>
+              </h2>
             </div>
-          ))}
-        </div>
-      </div>
 
-    </div>
-  </section>
-</div>
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4 md:gap-6 w-full mb-20">
+              {SERVICES_LIST.map((service) => (
+                <div
+                  key={service.id}
+                  className="group relative flex flex-col justify-center p-6 border border-white/5 bg-white/[0.02] rounded-2xl hover:bg-white/[0.05] transition-all duration-500 overflow-hidden min-h-[180px]"
+                >
+                  <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#F0C75E] to-[#d4aa3a] transform translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-out" />
+                  <span className="text-[10px] font-bold text-[#F0C75E]/50 group-hover:text-[#F0C75E] mb-4 transition-colors duration-500">
+                    {service.id}
+                  </span>
+                  <h3 className="font-['Playfair_Display'] text-lg md:text-xl text-white/80 group-hover:text-white font-bold leading-tight mb-4 transition-colors duration-500">
+                    {service.title}
+                  </h3>
+                  <p className="text-[9px] uppercase tracking-widest text-[#F0C75E]/70 group-hover:text-[#F0C75E] font-semibold mt-auto transition-colors duration-500">
+                    {service.subtitle}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="w-full flex flex-col items-center">
+              <div className="flex items-center gap-4 mb-8">
+                <span className="w-12 h-px bg-[#F0C75E]/30"></span>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-[#F0C75E] font-bold font-['Montserrat']">Notre Processus</p>
+                <span className="w-12 h-px bg-[#F0C75E]/30"></span>
+              </div>
+
+              <div className="relative w-full max-w-5xl flex items-center justify-between">
+                <div className="absolute top-5 left-[10%] right-[10%] h-px bg-gradient-to-r from-transparent via-[#F0C75E]/30 to-transparent z-0" />
+                {PROCESS_STEPS.map((step, idx) => (
+                  <div key={idx} className="relative z-10 flex flex-col items-center text-center group">
+                    <div className="w-10 h-10 rounded-full bg-[#071325] border border-[#F0C75E]/40 flex items-center justify-center text-[#F0C75E] font-['Playfair_Display'] text-sm font-bold mb-4 group-hover:scale-110 group-hover:bg-[#F0C75E] group-hover:text-[#071325] transition-all duration-500 shadow-[0_0_15px_-3px_rgba(240,199,94,0.3)]">
+                      {step.step}
+                    </div>
+                    <span className="text-[8px] font-bold text-[#F0C75E] uppercase tracking-widest mb-1">{step.subtitle}</span>
+                    <h4 className="font-['Playfair_Display'] text-base text-white font-semibold">{step.title}</h4>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
 
       {/* 5. STATS & AVIS */}
       <div className="snap-section w-full">
@@ -164,9 +162,7 @@ const LandingPage = () => {
       </a>
 
       {showScrollTop && (
-        <button onClick={() => {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }} className="group fixed bottom-24 right-6 z-50 bg-white/10 backdrop-blur-md border border-white/20 text-[#F0C75E] p-3 rounded-full shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] hover:bg-[#F0C75E] hover:text-[#0D1F3C] hover:border-[#F0C75E] hover:scale-110 hover:shadow-[0_0_20px_-5px_rgba(240,199,94,0.6)] transition-all duration-500 flex items-center justify-center">
+        <button onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="group fixed bottom-24 right-6 z-50 bg-white/10 backdrop-blur-md border border-white/20 text-[#F0C75E] p-3 rounded-full shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] hover:bg-[#F0C75E] hover:text-[#0D1F3C] hover:border-[#F0C75E] hover:scale-110 hover:shadow-[0_0_20px_-5px_rgba(240,199,94,0.6)] transition-all duration-500 flex items-center justify-center">
           <span className="material-symbols-outlined text-2xl font-bold group-hover:-translate-y-1 transition-transform">arrow_upward</span>
         </button>
       )}

@@ -4,17 +4,19 @@ import { supabaseErp } from '../lib/supabaseErp';
 import { useAuth } from '../hooks/useAuth';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
+import ImportJournalModal from '../components/ImportJournalModal';
 import { showAlert } from '../components/AlertModal';
 
 export default function JournalCaisse() {
   const { profile } = useAuth();
-  
+
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('journal');
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [modalOpen, setModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   const [formData, setFormData] = useState({
@@ -25,10 +27,10 @@ export default function JournalCaisse() {
     category: 'autre',
     note: ''
   });
-  const [confirmDialog, setConfirmDialog] = useState({ 
-    open: false, 
-    id: null, 
-    designation: '' 
+  const [confirmDialog, setConfirmDialog] = useState({
+    open: false,
+    id: null,
+    designation: ''
   });
   const [filterType, setFilterType] = useState('all');
 
@@ -63,7 +65,7 @@ export default function JournalCaisse() {
   const fondCaisse = entries.find(e => e.category === 'fond_caisse');
   const revenusSansFond = entries.filter(e => e.type === 'revenue' && e.category !== 'fond_caisse');
   const depenses = entries.filter(e => e.type === 'expense');
-  
+
   const totalRevenus = revenusSansFond.reduce((s, e) => s + (e.montant || 0), 0) + (fondCaisse?.montant || 0);
   const totalDepenses = depenses.reduce((s, e) => s + (e.montant || 0), 0);
   const fondInitial = fondCaisse?.montant || 0;
@@ -71,20 +73,20 @@ export default function JournalCaisse() {
 
   const joursDansMois = new Date(selectedYear, selectedMonth + 1, 0).getDate();
   const joursTravailles = 22;
-  
+
   const moyenneRevenusParJour = totalRevenus / joursDansMois;
   const moyenneDepensesParJour = totalDepenses / joursDansMois;
   const moyenneFluxNetParJour = (totalRevenus - totalDepenses) / joursDansMois;
   const moyenneFluxParJourOuvrable = (totalRevenus - totalDepenses) / joursTravailles;
-  
+
   const fluxParJour = {};
-  
+
   if (fondCaisse) {
     const firstDay = new Date(selectedYear, selectedMonth, 1).toISOString().split('T')[0];
     if (!fluxParJour[firstDay]) fluxParJour[firstDay] = { revenus: 0, depenses: 0 };
     fluxParJour[firstDay].revenus += fondCaisse.montant || 0;
   }
-  
+
   entries.forEach(e => {
     const day = e.date;
     if (!fluxParJour[day]) fluxParJour[day] = { revenus: 0, depenses: 0 };
@@ -109,18 +111,18 @@ export default function JournalCaisse() {
   });
 
   const previsionFinMois = soldeFinal + (moyenneFluxNetParJour * (joursDansMois - new Date().getDate()));
-  
+
   const entriesByDate = {};
   let soldeCumul = fondInitial;
-  
+
   if (fondCaisse) {
     const firstDay = new Date(selectedYear, selectedMonth, 1).toISOString().split('T')[0];
     if (!entriesByDate[firstDay]) {
-      entriesByDate[firstDay] = { 
-        date: firstDay, 
-        revenus: [], 
-        depenses: [], 
-        totalRevenus: 0, 
+      entriesByDate[firstDay] = {
+        date: firstDay,
+        revenus: [],
+        depenses: [],
+        totalRevenus: 0,
         totalDepenses: 0,
         soldeJour: 0,
         fondInclus: true
@@ -134,13 +136,13 @@ export default function JournalCaisse() {
   entries.forEach(e => {
     const dateKey = e.date;
     if (!entriesByDate[dateKey]) {
-      entriesByDate[dateKey] = { 
-        date: dateKey, 
-        revenus: [], 
-        depenses: [], 
-        totalRevenus: 0, 
+      entriesByDate[dateKey] = {
+        date: dateKey,
+        revenus: [],
+        depenses: [],
+        totalRevenus: 0,
         totalDepenses: 0,
-        soldeJour: 0 
+        soldeJour: 0
       };
     }
     if (e.type === 'revenue' && e.category !== 'fond_caisse') {
@@ -207,7 +209,7 @@ export default function JournalCaisse() {
   const handleSaveEntry = async () => {
     setErrors({});
     const newErrors = {};
-    
+
     if (!formData.designation || formData.designation.trim() === '') {
       newErrors.designation = 'La désignation est obligatoire';
     }
@@ -217,7 +219,7 @@ export default function JournalCaisse() {
     if (formData.montant && isNaN(parseFloat(formData.montant))) {
       newErrors.montant = 'Le montant doit être un nombre valide';
     }
-    
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       const errorMessages = Object.values(newErrors).join(' • ');
@@ -270,10 +272,10 @@ export default function JournalCaisse() {
   };
 
   const openDeleteConfirm = (id, designation) => {
-    setConfirmDialog({ 
-      open: true, 
-      id: id, 
-      designation: designation || 'cette entrée' 
+    setConfirmDialog({
+      open: true,
+      id: id,
+      designation: designation || 'cette entrée'
     });
   };
 
@@ -288,7 +290,7 @@ export default function JournalCaisse() {
         .from('erp_journal_caisse')
         .delete()
         .eq('id', id);
-      
+
       if (error) throw error;
       showAlert('success', '✅ Entrée supprimée');
       await loadData();
@@ -306,7 +308,7 @@ export default function JournalCaisse() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6">
-      
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
@@ -314,7 +316,13 @@ export default function JournalCaisse() {
           <p className="text-gray-400 text-sm mt-1">Suivi quotidien de votre trésorerie</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button 
+          <button
+            onClick={() => setImportModalOpen(true)}
+            className="px-5 py-2.5 bg-[#1A3A6B] text-white rounded-xl font-semibold hover:bg-[#2A4A6B] transition-all border border-[#F0C75E]/30"
+          >
+            📥 Importer Excel
+          </button>
+          <button
             onClick={() => {
               setModalOpen(true);
               setErrors({});
@@ -326,7 +334,7 @@ export default function JournalCaisse() {
                 category: 'autre',
                 note: ''
               });
-            }} 
+            }}
             className="px-5 py-2.5 bg-gradient-to-r from-[#F0C75E] to-[#d4aa3a] text-[#071325] rounded-xl font-semibold hover:shadow-lg transition-all"
           >
             ➕ Nouvelle entrée
@@ -446,7 +454,7 @@ export default function JournalCaisse() {
       {/* ============================================================ */}
       {activeTab === 'journal' && (
         <div className="space-y-2">
-          
+
           {/* Filtre type */}
           <div className="flex gap-2 mb-4">
             {[{ v: 'all', l: '📋 Tout' }, { v: 'revenue', l: '📈 Revenus' }, { v: 'expense', l: '📉 Dépenses' }].map(f => (
@@ -459,7 +467,7 @@ export default function JournalCaisse() {
 
           {/* Tableau 2 colonnes : Revenus | Dépenses */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            
+
             {/* ========== COLONNE REVENUS ========== */}
             {(filterType === 'all' || filterType === 'revenue') && (
               <div className="bg-[#0D1F3C] rounded-2xl border border-[#1A3A6B] overflow-hidden">
@@ -474,7 +482,7 @@ export default function JournalCaisse() {
                     const dateObj = new Date(date);
                     const isToday = date === new Date().toISOString().split('T')[0];
                     const hasFond = dayData.revenus.some(e => e.isFond);
-                    
+
                     return (
                       <div key={`rev-${date}`} className={`border-b border-[#1A3A6B]/30 last:border-0 ${isToday ? 'bg-[#F0C75E]/5' : ''}`}>
                         <div className="flex items-center justify-between px-4 py-2 bg-[#0A1628]/50">
@@ -504,8 +512,8 @@ export default function JournalCaisse() {
                               +{e.montant?.toLocaleString()}
                             </span>
                             {!e.isFond && (
-                              <button 
-                                onClick={() => openDeleteConfirm(e.id, e.designation)} 
+                              <button
+                                onClick={() => openDeleteConfirm(e.id, e.designation)}
                                 className="ml-2 text-gray-600 hover:text-red-400 opacity-0 group-hover:opacity-100 transition text-xs flex-shrink-0"
                               >
                                 ✕
@@ -533,7 +541,7 @@ export default function JournalCaisse() {
                     if (dayData.depenses.length === 0) return null;
                     const dateObj = new Date(date);
                     const isToday = date === new Date().toISOString().split('T')[0];
-                    
+
                     return (
                       <div key={`dep-${date}`} className={`border-b border-[#1A3A6B]/30 last:border-0 ${isToday ? 'bg-[#F0C75E]/5' : ''}`}>
                         <div className="flex items-center justify-between px-4 py-2 bg-[#0A1628]/50">
@@ -556,8 +564,8 @@ export default function JournalCaisse() {
                               </div>
                             </div>
                             <span className="text-red-400 text-sm font-semibold ml-3 flex-shrink-0">-{e.montant?.toLocaleString()}</span>
-                            <button 
-                              onClick={() => openDeleteConfirm(e.id, e.designation)} 
+                            <button
+                              onClick={() => openDeleteConfirm(e.id, e.designation)}
                               className="ml-2 text-gray-600 hover:text-red-400 opacity-0 group-hover:opacity-100 transition text-xs flex-shrink-0"
                             >
                               ✕
@@ -589,7 +597,7 @@ export default function JournalCaisse() {
                 <span className="text-green-400 font-bold">{data.total.toLocaleString()} DT</span>
               </div>
               <div className="w-full h-2 bg-[#1A3A6B] rounded-full overflow-hidden">
-                <div className={`h-full rounded-full ${cat === 'fond_caisse' ? 'bg-gradient-to-r from-blue-500 to-cyan-500' : 'bg-gradient-to-r from-green-500 to-emerald-500'}`} 
+                <div className={`h-full rounded-full ${cat === 'fond_caisse' ? 'bg-gradient-to-r from-blue-500 to-cyan-500' : 'bg-gradient-to-r from-green-500 to-emerald-500'}`}
                   style={{ width: `${Math.min((data.total / (totalRevenus || 1)) * 100, 100)}%` }} />
               </div>
               <p className="text-gray-500 text-[10px] mt-1">{data.count} opérations • {((data.total / (totalRevenus || 1)) * 100).toFixed(1)}%</p>
@@ -694,21 +702,21 @@ export default function JournalCaisse() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-gray-400 text-xs mb-1">Date</label>
-              <input 
-                type="date" 
-                value={formData.date} 
-                onChange={e => handleFieldChange('date', e.target.value)} 
+              <input
+                type="date"
+                value={formData.date}
+                onChange={e => handleFieldChange('date', e.target.value)}
                 className={`w-full p-2.5 rounded-lg bg-[#071325] border text-white text-sm focus:ring-2 focus:ring-[#F0C75E] ${
                   errors.date ? 'border-red-500' : 'border-[#1A3A6B]'
-                }`} 
+                }`}
               />
               {errors.date && <p className="text-red-400 text-xs mt-1">{errors.date}</p>}
             </div>
             <div>
               <label className="block text-gray-400 text-xs mb-1">Type</label>
-              <select 
-                value={formData.type} 
-                onChange={e => handleFieldChange('type', e.target.value)} 
+              <select
+                value={formData.type}
+                onChange={e => handleFieldChange('type', e.target.value)}
                 className="w-full p-2.5 rounded-lg bg-[#071325] border border-[#1A3A6B] text-white text-sm focus:ring-2 focus:ring-[#F0C75E]"
               >
                 <option value="revenue">📈 Revenu</option>
@@ -716,45 +724,45 @@ export default function JournalCaisse() {
               </select>
             </div>
           </div>
-          
+
           <div>
             <label className="block text-gray-400 text-xs mb-1">
               Désignation <span className="text-red-500">*</span>
             </label>
-            <input 
-              type="text" 
-              value={formData.designation} 
-              onChange={e => handleFieldChange('designation', e.target.value)} 
+            <input
+              type="text"
+              value={formData.designation}
+              onChange={e => handleFieldChange('designation', e.target.value)}
               className={`w-full p-2.5 rounded-lg bg-[#071325] border text-white focus:ring-2 focus:ring-[#F0C75E] ${
                 errors.designation ? 'border-red-500' : 'border-[#1A3A6B]'
-              }`} 
+              }`}
               placeholder="Ex: Vente de produits, Achat de matériel..."
             />
             {errors.designation && <p className="text-red-400 text-xs mt-1">{errors.designation}</p>}
           </div>
-          
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-gray-400 text-xs mb-1">
                 Montant <span className="text-red-500">*</span>
               </label>
-              <input 
-                type="number" 
-                step="0.001" 
-                value={formData.montant} 
-                onChange={e => handleFieldChange('montant', e.target.value)} 
+              <input
+                type="number"
+                step="0.001"
+                value={formData.montant}
+                onChange={e => handleFieldChange('montant', e.target.value)}
                 className={`w-full p-2.5 rounded-lg bg-[#071325] border text-white focus:ring-2 focus:ring-[#F0C75E] ${
                   errors.montant ? 'border-red-500' : 'border-[#1A3A6B]'
-                }`} 
+                }`}
                 placeholder="0.000"
               />
               {errors.montant && <p className="text-red-400 text-xs mt-1">{errors.montant}</p>}
             </div>
             <div>
               <label className="block text-gray-400 text-xs mb-1">Catégorie</label>
-              <select 
-                value={formData.category} 
-                onChange={e => handleFieldChange('category', e.target.value)} 
+              <select
+                value={formData.category}
+                onChange={e => handleFieldChange('category', e.target.value)}
                 className="w-full p-2.5 rounded-lg bg-[#071325] border border-[#1A3A6B] text-white text-sm focus:ring-2 focus:ring-[#F0C75E]"
               >
                 <option value="commande">Commande</option>
@@ -772,18 +780,18 @@ export default function JournalCaisse() {
               </select>
             </div>
           </div>
-          
+
           <div>
             <label className="block text-gray-400 text-xs mb-1">Note (optionnelle)</label>
-            <input 
-              type="text" 
-              value={formData.note} 
-              onChange={e => handleFieldChange('note', e.target.value)} 
-              className="w-full p-2.5 rounded-lg bg-[#071325] border border-[#1A3A6B] text-white focus:ring-2 focus:ring-[#F0C75E]" 
+            <input
+              type="text"
+              value={formData.note}
+              onChange={e => handleFieldChange('note', e.target.value)}
+              className="w-full p-2.5 rounded-lg bg-[#071325] border border-[#1A3A6B] text-white focus:ring-2 focus:ring-[#F0C75E]"
               placeholder="Informations supplémentaires..."
             />
           </div>
-          
+
           {Object.keys(errors).length > 0 && (
             <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-2">
               <p className="text-red-400 text-xs">
@@ -791,19 +799,19 @@ export default function JournalCaisse() {
               </p>
             </div>
           )}
-          
+
           <div className="flex justify-end gap-3 pt-2 border-t border-[#1A3A6B]">
-            <button 
+            <button
               type="button"
               onClick={() => {
                 setModalOpen(false);
                 setErrors({});
-              }} 
+              }}
               className="px-4 py-2 bg-[#1A3A6B] text-white rounded-lg hover:bg-[#2A4A6B] transition"
             >
               Annuler
             </button>
-            <button 
+            <button
               type="button"
               onClick={handleSaveEntry}
               disabled={isSubmitting}
@@ -823,12 +831,19 @@ export default function JournalCaisse() {
       </Modal>
 
       {/* ConfirmDialog */}
-      <ConfirmDialog 
-        isOpen={confirmDialog.open} 
+      <ConfirmDialog
+        isOpen={confirmDialog.open}
         onClose={closeConfirm}
-        onConfirm={deleteEntry} 
-        title="Confirmer la suppression" 
-        message={`Supprimer définitivement "${confirmDialog.designation}" ?`} 
+        onConfirm={deleteEntry}
+        title="Confirmer la suppression"
+        message={`Supprimer définitivement "${confirmDialog.designation}" ?`}
+      />
+
+      {/* Import Excel Modal */}
+      <ImportJournalModal
+        isOpen={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        onSuccess={() => { loadData(); }}
       />
     </div>
   );
